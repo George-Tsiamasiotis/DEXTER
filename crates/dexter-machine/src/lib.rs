@@ -32,9 +32,11 @@
 //!     - [`GaussianEfield`]: Gaussian `E(ψ)`.
 //!
 //! + Representations of single perturbation modes:
-//!     - [`FluteMode`]: Single analytical flute mode of the form `α*cos(mθ-nζ+φ)`.
+//!     - [`StaticFluteMode`]: Single static analytical flute mode of the form `α*cos(nζ-mθ+β)`.
+//!     - [`ArrayFluteMode`]: Flute mode of the form `α(ψ)*cos(nζ-mθ-ωt+β(ψ))` with numerically defined
+//!     `α(ψ)`, `β(ψ)` and electric potential `φ(ψ)`.
 //!     - [`NcFluteMode`]: Single numerical flute mode from a netCDF file of the form
-//!     `α(ψ) * cos(mθ-nζ+φ(ψ))`
+//!     `α(ψ) * cos(nζ-mθ+β(ψ))`
 //!
 //! + Representations of Perturbations.
 //!     - [`Perturbation`]: A sum of an arbitrary number of [`Modes`](Mode).
@@ -53,14 +55,10 @@
 //!
 //! The trait [`Mode`]'s methods requires a [`ModeCache`] object to be passed as a parameter. Such an
 //! object caches values such as angles' modulos and their sines/cosines, or amplitudes/phases
-//! calculated with interpolation. It may also store the necessary
-//! [`Accelerators`](rsl_interpolation::Accelerator). Since many evaluation methods are called with
-//! the same arguments sequentially (like in the case of the perturbed equations of motion), it
-//! makes sense to cache values that appear many times in these methods and can be expensive in
-//! tight loops.
-//!
-//! + [`FluteModeCache`]: Cache for [`FluteMode`]
-//! + [`NcFluteModeCache`]: Cache for [`NcFluteMode`]
+//! calculated with interpolation. It also stores the [`Accelerators`](rsl_interpolation::Accelerator)
+//! used by numerical modes. Since many evaluation methods are called with the same arguments
+//! sequentially (like in the case of the perturbed equations of motion), it makes sense to cache
+//! values that appear many times in these methods and can be expensive in tight loops.
 //!
 //! ## Data extraction
 //!
@@ -105,9 +103,8 @@ pub use objects::MachineType;
 
 pub use objects::flux_coordinate_array::FluxCoordinateState;
 
-pub use eval::ModeCache;
+pub use eval::DynMode;
 pub use eval::{Bfield, Current, Efield, Geometry, MachineObject, Mode, Qfactor};
-pub use eval::{DynMode, DynModeCache};
 
 pub use objects::geometries::LarGeometry;
 pub use objects::geometries::NcGeometry;
@@ -129,10 +126,12 @@ pub use objects::bfields::NcBfieldBuilder;
 
 pub use objects::efields::{GaussianEfield, NoEfield};
 
-pub use objects::flute_mode::{FluteMode, FluteModeCache};
-pub use objects::nc_flute_mode::{NcFluteMode, NcFluteModeBuilder, NcFluteModeCache, PhaseMethod};
+pub use objects::modes::ModeCache;
+pub use objects::modes::StaticFluteMode;
+pub use objects::modes::{ArrayFluteMode, ArrayFluteModeBuilder};
+pub use objects::modes::{NcFluteMode, NcFluteModeBuilder, PhaseMethod};
 
-pub use objects::perturbation::{DynModeCaches, DynModes, Perturbation};
+pub use objects::perturbation::{DynModes, Perturbation};
 
 // ============== Configuration constants
 
@@ -140,8 +139,4 @@ pub use objects::perturbation::{DynModeCaches, DynModes, Perturbation};
 pub mod constants {
     /// The default `B` array `θ` padding width.
     pub const DEFAULT_THETA_PADDING_WIDTH: usize = 15;
-
-    /// The index of the flux array, under which to switch to the analytical formula for the
-    /// [`crate::NcFluteMode`] in order to ensure the correct `~sqrt(ψ)` behaviour near the axis.
-    pub const NC_ANALYTICAL_THRESHOLD_INDEX: usize = 3;
 }

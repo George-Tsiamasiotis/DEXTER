@@ -12,7 +12,7 @@ machine = dex.Machine(
     bfield=dex.LarBfield(),
     perturbation=dex.Perturbation(
         [
-            dex.FluteMode(2e-5, LCFS, 5, 4, 0),
+            dex.StaticFluteMode(2e-5, LCFS, m=5, n=4, phase=0),
         ]
     ),
 )
@@ -35,17 +35,16 @@ num = 30
 energy = cast(float, machine.quantity(30, "keV").to("NormEnergy").m)
 
 rs = np.linspace(0.03, geometry.rlast * 0.999, num)
-psits = (rs / geometry.raxis) ** 2 / 2
+psit_values = (rs / geometry.raxis) ** 2 / 2
+psit0s = dex.MagneticFluxArray.Toroidal(psit_values)
 theta0s = np.full(num, np.pi)
 
-bs = machine.bfield.eval_b(psit=psits, theta=theta0s)
-phis = machine.efield.eval_phi(psit=psits)
-rho0s = -np.sqrt(2 * energy - 2 * mu * bs - 2 * phis) / bs
+rho0s = -dex.GCHamiltonian.eval_rho_array(machine, theta0s, psit0s, energy, mu)
 
 
 initial_conditions = dex.QueueInitialConditions.Boozer(
     t0=np.zeros(num),
-    flux0=dex.MagneticFluxArray.Toroidal(psits),
+    flux0=psit0s,
     theta0=theta0s,
     zeta0=np.zeros(num),
     rho0=rho0s,

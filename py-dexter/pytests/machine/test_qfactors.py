@@ -11,6 +11,8 @@ LCFS = dex.MagneticFlux.Toroidal(0.05)
 def test_unity():
     qfactor = dex.UnityQfactor(LCFS)
     assert qfactor.machine_type == "Analytical"
+    assert qfactor.is_good_flux("Toroidal")
+    assert qfactor.is_good_flux("Poloidal")
     assert qfactor.psit_state == "Good"
     assert qfactor.psip_state == "Good"
     assert qfactor.psit_last == LCFS
@@ -28,6 +30,8 @@ def test_unity():
 
 def test_parabolic():
     qfactor = dex.ParabolicQfactor(1.1, 3.9, LCFS)
+    assert qfactor.is_good_flux("Toroidal")
+    assert qfactor.is_good_flux("Poloidal")
     _test_qfactor_base(qfactor)
     assert qfactor.psit_last == LCFS
     assert isclose(
@@ -45,6 +49,8 @@ def test_array_toroidal():
         q_array=q_array,
         interp_type="Cubic",
     )
+    assert qfactor.is_good_flux("Toroidal")
+    assert qfactor.is_good_flux("Poloidal")
     _test_qfactor_base(qfactor)
     assert qfactor.interp_type == "Cubic"
     assert qfactor.defining_flux == "Toroidal"
@@ -61,6 +67,8 @@ def test_array_poloidal():
         q_array=q_array,
         interp_type="Cubic",
     )
+    assert not qfactor.is_good_flux("Toroidal")  # reversal
+    assert qfactor.is_good_flux("Poloidal")
     _test_qfactor_base(qfactor)
     assert qfactor.interp_type == "Cubic"
     assert qfactor.defining_flux == "Poloidal"
@@ -70,6 +78,8 @@ def test_array_poloidal():
 
 
 def test_nc(nc_qfactor: dex.NcQfactor):
+    assert nc_qfactor.is_good_flux("Toroidal")
+    assert nc_qfactor.is_good_flux("Poloidal")
     _test_qfactor_base(nc_qfactor)
     assert nc_qfactor.interp_type == "Cubic"
     assert nc_qfactor.defining_flux == "Toroidal"

@@ -39,7 +39,7 @@ impl UnityQfactor {
     /// let qfactor = UnityQfactor::new(lcfs);
     /// ```
     #[must_use]
-    pub fn new(lcfs: MagneticFlux) -> Self {
+    pub const fn new(lcfs: MagneticFlux) -> Self {
         Self {
             psit_last: lcfs.value(),
             psip_last: lcfs.value(),

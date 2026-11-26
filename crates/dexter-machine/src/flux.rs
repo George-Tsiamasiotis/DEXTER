@@ -84,7 +84,7 @@ pub enum MagneticFlux {
 impl MagneticFlux {
     /// Returns the value of `self`, regardless of the kind.
     #[must_use]
-    pub fn value(&self) -> f64 {
+    pub const fn value(&self) -> f64 {
         match *self {
             Self::Toroidal(value) | Self::Poloidal(value) => value,
         }

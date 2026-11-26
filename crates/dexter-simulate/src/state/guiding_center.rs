@@ -1,6 +1,7 @@
 //! Implementation of the guiding center Hamiltonian and canonical equations.
 
-#![allow(clippy::missing_docs_in_private_items, reason = "self-explanatory")]
+#![expect(clippy::missing_docs_in_private_items, reason = "self-explanatory")]
+#![expect(clippy::min_ident_chars, reason = "symbols in the Hamiltonian")]
 
 use std::f64::consts::TAU;
 
@@ -16,11 +17,11 @@ use crate::{MagneticFlux, MagneticFlux::*, SimulationError};
 /// integrable system.
 #[derive(Clone, Copy, Debug)]
 struct PerturbationTerms {
-    ms: f64,
-    dms_dflux: f64,
-    dms_dtheta: f64,
-    dms_dzeta: f64,
-    dms_dt: f64,
+    a: f64,
+    das_dflux: f64,
+    das_dtheta: f64,
+    das_dzeta: f64,
+    das_dt: f64,
     phis: f64,
     dphis_dflux: f64,
     dphis_dtheta: f64,
@@ -36,7 +37,6 @@ struct PerturbationTerms {
 /// at the same (t, ψt, θ, ζ, ρ, μ), or (t, ψp, θ, ζ, ρ, μ) point, depending on the value of the
 /// `coordinate` field.
 #[derive(Debug, Clone)]
-#[expect(clippy::min_ident_chars, reason = "symbols in the Hamiltonian")]
 pub(crate) struct GCState {
     /// Keeps track of the coordinate with which the integration is performed.
     ///
@@ -206,11 +206,11 @@ impl GCState {
         self.calculate_perturbation_quantities(machine, caches)?;
         self.calculate_efield_quantities(machine, caches)?;
 
+        // Multiply with `q` where needed, depending on the `FluxCoordinate`.
+        self.adjust_for_flux();
+
         // Add the integrable and perturbative components of the total electric potential
         self.sum_electric_potentials();
-
-        // Multiply with `q` where needed, depending on the `FluxCoordinate`
-        self.adjust_for_flux();
 
         // Then the intermediate quantities that only depend on the interpolated quantities
         self.calculate_canonical_momenta();
@@ -353,11 +353,11 @@ impl GCState {
         let theta = self.mod_theta;
         let zeta = self.mod_zeta;
         let t = self.t;
-        self.pt.ms           = perturbation.eval_ms          (flux, theta, zeta, t, caches)?;
-        self.pt.dms_dflux    = perturbation.eval_dms_dflux   (flux, theta, zeta, t, caches)?;
-        self.pt.dms_dtheta   = perturbation.eval_dms_dtheta  (flux, theta, zeta, t, caches)?;
-        self.pt.dms_dzeta    = perturbation.eval_dms_dzeta   (flux, theta, zeta, t, caches)?;
-        self.pt.dms_dt       = perturbation.eval_dms_dt      (flux, theta, zeta, t, caches)?;
+        self.pt.a            = perturbation.eval_as          (flux, theta, zeta, t, caches)?;
+        self.pt.das_dflux    = perturbation.eval_das_dflux   (flux, theta, zeta, t, caches)?;
+        self.pt.das_dtheta   = perturbation.eval_das_dtheta  (flux, theta, zeta, t, caches)?;
+        self.pt.das_dzeta    = perturbation.eval_das_dzeta   (flux, theta, zeta, t, caches)?;
+        self.pt.das_dt       = perturbation.eval_das_dt      (flux, theta, zeta, t, caches)?;
         self.pt.phis         = perturbation.eval_phis        (flux, theta, zeta, t, caches)?;
         self.pt.dphis_dflux  = perturbation.eval_dphis_dflux (flux, theta, zeta, t, caches)?;
         self.pt.dphis_dtheta = perturbation.eval_dphis_dtheta(flux, theta, zeta, t, caches)?;
@@ -383,15 +383,6 @@ impl GCState {
         Ok(())
     }
 
-    /// Add the perturbative potential to the total potential.
-    fn sum_electric_potentials(&mut self) {
-        self.phi += self.pt.phis;
-        self.dphi_dflux += self.pt.dphis_dflux;
-        self.dphi_dtheta += self.pt.dphis_dtheta;
-        self.dphi_dzeta += self.pt.dphis_dzeta;
-        self.dphi_dt += self.pt.dphis_dt;
-    }
-
     /// Since we are solving the equations of motion as expressed through (ψp, θ, ζ, ρ),
     /// to integrate with respect to `ψt` we must apply the chain rule wherever derivatives with
     /// respect to `ψp` appear, in order to obtain the derivatives with respect to `ψt`. This results
@@ -410,16 +401,26 @@ impl GCState {
             self.di_dflux *= self.q;
             self.db_dflux *= self.q;
             self.dphi_dflux *= self.q;
-            self.pt.dms_dflux *= self.q;
+            self.pt.das_dflux *= self.q;
             self.pt.dphis_dflux *= self.q;
         };
     }
 
+    /// Add the perturbative potential to the total potential.
+    fn sum_electric_potentials(&mut self) {
+        self.phi += self.pt.phis;
+        self.dphi_dflux += self.pt.dphis_dflux;
+        self.dphi_dtheta += self.pt.dphis_dtheta;
+        self.dphi_dzeta += self.pt.dphis_dzeta;
+        self.dphi_dt += self.pt.dphis_dt;
+    }
+
     fn calculate_canonical_momenta(&mut self) {
-        // WARN: Not sure if the perturbation should be included here. If so, also update
-        // the InitialConditions method
-        self.ptheta = self.psit.value() + self.rho * self.i;
-        self.pzeta = self.rho * self.g - self.psip.value();
+        let psit = self.psit.value();
+        let psip = self.psip.value();
+        let rhoc = self.rho + self.pt.a;
+        self.ptheta = rhoc * self.i + psit;
+        self.pzeta = rhoc * self.g - psip;
     }
 
     fn calculate_delta_terms(&mut self) {
@@ -434,13 +435,13 @@ impl GCState {
     /// If `ψt` is the coordinate, we must apply the chainrule in all g, I, p derivatives (with
     /// respect to `ψp`), which results in multiplying them with q.
     fn calculate_capitals(&mut self) {
-        self.fterm = self.q + (self.rho + self.pt.ms) * self.di_dflux + self.i * self.pt.dms_dflux;
+        self.fterm = self.q + (self.rho + self.pt.a) * self.di_dflux + self.i * self.pt.das_dflux;
         self.fterm -= self.q * self.rho * self.ddelta_dtheta;
 
-        self.cterm = -1.0 + (self.rho + self.pt.ms) * self.dg_dflux + self.g * self.pt.dms_dflux;
+        self.cterm = -1.0 + (self.rho + self.pt.a) * self.dg_dflux + self.g * self.pt.das_dflux;
         self.cterm -= self.q * self.rho * self.ddelta_dzeta;
 
-        self.kterm = self.g * self.pt.dms_dtheta - self.i * self.pt.dms_dzeta; // same without δ
+        self.kterm = self.g * self.pt.das_dtheta - self.i * self.pt.das_dzeta; // same without δ
 
         self.dterm = self.g * self.fterm - self.i * self.cterm;
         self.dterm += self.delta * self.q * self.kterm;
@@ -488,19 +489,19 @@ impl GCState {
 
     fn calculate_theta_dot(&mut self) {
         self.theta_dot = -self.cterm * self.rho_bsquared_d + self.g_over_d * self.dflux_brace;
-        self.theta_dot += -self.delta * self.q / self.dterm * self.pt.dms_dt;
+        self.theta_dot += -self.delta * self.q / self.dterm * self.pt.das_dt;
     }
 
     fn calculate_zeta_dot(&mut self) {
         self.zeta_dot = self.fterm * self.rho_bsquared_d - self.i_over_d * self.dflux_brace;
-        self.zeta_dot += self.delta * self.q / self.dterm * (self.dtheta_brace + self.pt.dms_dt);
+        self.zeta_dot += self.delta * self.q / self.dterm * (self.dtheta_brace + self.pt.das_dt);
     }
 
     fn calculate_rho_dot(&mut self) {
         self.rho_dot = self.cterm / self.dterm * self.dtheta_brace
             - self.kterm / self.dterm * self.dflux_brace
             - self.fterm / self.dterm * self.dzeta_brace
-            - self.pt.dms_dt;
+            - self.pt.das_dt;
     }
 
     fn calculate_mu_dot(&mut self) {
@@ -533,11 +534,11 @@ impl GCState {
 impl Default for PerturbationTerms {
     fn default() -> Self {
         Self {
-            ms: f64::NAN,
-            dms_dflux: f64::NAN,
-            dms_dtheta: f64::NAN,
-            dms_dzeta: f64::NAN,
-            dms_dt: f64::NAN,
+            a: f64::NAN,
+            das_dflux: f64::NAN,
+            das_dtheta: f64::NAN,
+            das_dzeta: f64::NAN,
+            das_dt: f64::NAN,
             phis: f64::NAN,
             dphis_dflux: f64::NAN,
             dphis_dtheta: f64::NAN,

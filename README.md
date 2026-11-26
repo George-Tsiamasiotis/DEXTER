@@ -1,4 +1,4 @@
-# DEXTER - Dynamics of Experimental Toroidal Equilibrium Reconstructions
+# DEXTER
 
 A code for performing calculations and simulations of particles and magnetic field lines, with reconstructed configurations from experimental data.
 

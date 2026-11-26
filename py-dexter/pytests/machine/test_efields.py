@@ -4,6 +4,8 @@ import dexter as dex
 
 def test_no_efield():
     efield = dex.NoEfield()
+    assert efield.is_good_flux("Toroidal")
+    assert efield.is_good_flux("Poloidal")
     _test_efield_base(efield)
 
 
@@ -16,6 +18,9 @@ def test_gaussian_efield(lar_machine: dex.Machine):
     mean = lar_machine.psit_last / 2
     width = lar_machine.psit_last.value / 50
     efield = dex.GaussianEfield(strength, mean, width)
+
+    assert efield.is_good_flux("Toroidal")
+    assert not efield.is_good_flux("Poloidal")
 
     assert efield.strength == strength
     assert efield.mean == mean

@@ -46,29 +46,29 @@ impl PyPerturbation {
 #[pymethods] // Evaluations
 #[rustfmt::skip]
 impl PyPerturbation {
-    pub fn eval_ms(&self, theta: f64, zeta: f64, t: f64, psit:f64, psip: f64) -> Result<f64> {
+    pub fn eval_as(&self, theta: f64, zeta: f64, t: f64, psit:f64, psip: f64) -> Result<f64> {
         let flux = flux_from_params(psit, psip);
-        Ok(self.0.eval_ms(flux, theta, zeta, t, &mut self.0.generate_caches())?)
+        Ok(self.0.eval_as(flux, theta, zeta, t, &mut self.0.generate_caches())?)
     }
 
-    pub fn eval_dms_dflux(&self, theta: f64, zeta: f64, t: f64, psit:f64, psip: f64) -> Result<f64> {
+    pub fn eval_das_dflux(&self, theta: f64, zeta: f64, t: f64, psit:f64, psip: f64) -> Result<f64> {
         let flux = flux_from_params(psit, psip);
-        Ok(self.0.eval_dms_dflux(flux, theta, zeta, t, &mut self.0.generate_caches())?)
+        Ok(self.0.eval_das_dflux(flux, theta, zeta, t, &mut self.0.generate_caches())?)
     }
 
-    pub fn eval_dms_dtheta(&self, theta: f64, zeta: f64, t: f64, psit:f64, psip: f64) -> Result<f64> {
+    pub fn eval_das_dtheta(&self, theta: f64, zeta: f64, t: f64, psit:f64, psip: f64) -> Result<f64> {
         let flux = flux_from_params(psit, psip);
-        Ok(self.0.eval_dms_dtheta(flux, theta, zeta, t, &mut self.0.generate_caches())?)
+        Ok(self.0.eval_das_dtheta(flux, theta, zeta, t, &mut self.0.generate_caches())?)
     }
 
-    pub fn eval_dms_dzeta(&self, theta: f64, zeta: f64, t: f64, psit:f64, psip: f64) -> Result<f64> {
+    pub fn eval_das_dzeta(&self, theta: f64, zeta: f64, t: f64, psit:f64, psip: f64) -> Result<f64> {
         let flux = flux_from_params(psit, psip);
-        Ok(self.0.eval_dms_dzeta(flux, theta, zeta, t, &mut self.0.generate_caches())?)
+        Ok(self.0.eval_das_dzeta(flux, theta, zeta, t, &mut self.0.generate_caches())?)
     }
 
-    pub fn eval_dms_dt(&self, theta: f64, zeta: f64, t: f64, psit:f64, psip: f64) -> Result<f64> {
+    pub fn eval_das_dt(&self, theta: f64, zeta: f64, t: f64, psit:f64, psip: f64) -> Result<f64> {
         let flux = flux_from_params(psit, psip);
-        Ok(self.0.eval_dms_dt(flux, theta, zeta, t, &mut self.0.generate_caches())?)
+        Ok(self.0.eval_das_dt(flux, theta, zeta, t, &mut self.0.generate_caches())?)
     }
 
     pub fn eval_phis(&self, theta: f64, zeta: f64, t: f64, psit:f64, psip: f64) -> Result<f64> {

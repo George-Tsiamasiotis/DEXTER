@@ -1,7 +1,7 @@
 //! Definition of the `FluxCoordinateArray` object.
 
 use dexter_common::make_interp;
-use ndarray::{ArrayView1, Axis};
+use ndarray::{Array1, ArrayView1, Axis};
 
 use crate::extract::netcdf_fields::{NC_PSIP_NORM, NC_PSIT_NORM};
 use crate::{Accelerator, Interpolation1dType, MachineError, MagneticFluxArray};
@@ -56,7 +56,7 @@ impl FluxCoordinateArray {
         Self::build(file, NC_PSIT_NORM, MagneticFluxKind::Toroidal)
     }
 
-    /// Creates the poroidal flux `ψp` representation.
+    /// Creates the poloidal flux `ψp` representation.
     pub(crate) fn poloidal(file: &netcdf::File) -> Self {
         Self::build(file, NC_PSIP_NORM, MagneticFluxKind::Poloidal)
     }
@@ -99,6 +99,11 @@ impl FluxCoordinateArray {
         self.state
     }
 
+    /// Returns the kind of the flux coordinate.
+    pub(crate) fn kind(&self) -> MagneticFluxKind {
+        self.kind
+    }
+
     /// Returns the flux values, if the exist.
     pub(crate) fn values(&self) -> Option<&[f64]> {
         self.values.as_deref()
@@ -123,6 +128,18 @@ impl FluxCoordinateArray {
         self.values
             .as_ref()
             .and_then(|values| values.last().copied())
+    }
+
+    /// Returns an [`MagneticFluxArray`] of the appropriate kind with `self`'s values, if they exist.
+    ///
+    /// # Note
+    ///
+    /// This method clones the flux values.
+    pub(crate) fn to_magnetic_flux_array(&self) -> Option<MagneticFluxArray> {
+        self.values.clone().map(|values| {
+            let array = Array1::from(values);
+            self.kind.to_magnetic_flux_array(array)
+        })
     }
 }
 

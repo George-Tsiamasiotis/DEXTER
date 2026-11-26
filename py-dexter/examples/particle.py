@@ -32,10 +32,10 @@ assert particle.integration_status == "ClosedPeriods(4)"
 
 machine.perturbation = dex.Perturbation(
     [
-        dex.FluteMode(1e-4, LCFS, 1, 3, 0),
-        dex.FluteMode(1e-4, LCFS, 3, 2, 0),
-        dex.FluteMode(1e-4, LCFS, 5, 2, 0),
-        dex.FluteMode(1e-4, LCFS, 7, 3, 0),
+        dex.StaticFluteMode(1e-4, LCFS, m=1, n=3),
+        dex.StaticFluteMode(1e-4, LCFS, m=3, n=2),
+        dex.StaticFluteMode(1e-4, LCFS, m=5, n=2),
+        dex.StaticFluteMode(1e-4, LCFS, m=7, n=3),
     ]
 )
 
@@ -72,7 +72,7 @@ initial = dex.InitialConditions.Mixed(
 
 machine.perturbation = dex.Perturbation(
     [
-        dex.FluteMode(6e-5, LCFS, 4, 3, 0),
+        dex.StaticFluteMode(6e-5, LCFS, m=4, n=3),
     ]
 )
 

@@ -13,13 +13,15 @@ def test_empty_perturbation():
 
 
 def test_flute_perturbation():
-    mode1 = dex.FluteMode(1e-4, LCFS, 3, 2, 0)
-    mode2 = dex.FluteMode(2e-4, LCFS, 4, 3, 0)
-    mode3 = dex.FluteMode(3e-4, LCFS, 5, 4, 0)
+    mode1 = dex.StaticFluteMode(1e-4, LCFS, m=3, n=2)
+    mode2 = dex.StaticFluteMode(2e-4, LCFS, m=4, n=3)
+    mode3 = dex.StaticFluteMode(3e-4, LCFS, m=5, n=4)
     per = dex.Perturbation([mode1, mode2, mode3])
     assert len(per) == 3
     per.__repr__()
     per.__str__()
+    _test_evals(per)
+    per = dex.Perturbation(mode2)
     _test_evals(per)
 
 
@@ -39,30 +41,30 @@ def _test_evals(per: dex.Perturbation):
 
     try:
 
-        per.eval_ms(psit=flux, theta=theta, zeta=zeta, t=t)
-        per.eval_ms(psit=fluxes, theta=thetas, zeta=zetas, t=ts)
-        per.eval_ms(psip=flux, theta=theta, zeta=zeta, t=t)
-        per.eval_ms(psip=fluxes, theta=thetas, zeta=zetas, t=ts)
+        per.eval_as(psit=flux, theta=theta, zeta=zeta, t=t)
+        per.eval_as(psit=fluxes, theta=thetas, zeta=zetas, t=ts)
+        per.eval_as(psip=flux, theta=theta, zeta=zeta, t=t)
+        per.eval_as(psip=fluxes, theta=thetas, zeta=zetas, t=ts)
 
-        per.eval_dms_dflux(psit=flux, theta=theta, zeta=zeta, t=t)
-        per.eval_dms_dflux(psit=fluxes, theta=thetas, zeta=zetas, t=ts)
-        per.eval_dms_dflux(psip=flux, theta=theta, zeta=zeta, t=t)
-        per.eval_dms_dflux(psip=fluxes, theta=thetas, zeta=zetas, t=ts)
+        per.eval_das_dflux(psit=flux, theta=theta, zeta=zeta, t=t)
+        per.eval_das_dflux(psit=fluxes, theta=thetas, zeta=zetas, t=ts)
+        per.eval_das_dflux(psip=flux, theta=theta, zeta=zeta, t=t)
+        per.eval_das_dflux(psip=fluxes, theta=thetas, zeta=zetas, t=ts)
 
-        per.eval_dms_dtheta(psit=flux, theta=theta, zeta=zeta, t=t)
-        per.eval_dms_dtheta(psit=fluxes, theta=thetas, zeta=zetas, t=ts)
-        per.eval_dms_dtheta(psip=flux, theta=theta, zeta=zeta, t=t)
-        per.eval_dms_dtheta(psip=fluxes, theta=thetas, zeta=zetas, t=ts)
+        per.eval_das_dtheta(psit=flux, theta=theta, zeta=zeta, t=t)
+        per.eval_das_dtheta(psit=fluxes, theta=thetas, zeta=zetas, t=ts)
+        per.eval_das_dtheta(psip=flux, theta=theta, zeta=zeta, t=t)
+        per.eval_das_dtheta(psip=fluxes, theta=thetas, zeta=zetas, t=ts)
 
-        per.eval_dms_dzeta(psit=flux, theta=theta, zeta=zeta, t=t)
-        per.eval_dms_dzeta(psit=fluxes, theta=thetas, zeta=zetas, t=ts)
-        per.eval_dms_dzeta(psip=flux, theta=theta, zeta=zeta, t=t)
-        per.eval_dms_dzeta(psip=fluxes, theta=thetas, zeta=zetas, t=ts)
+        per.eval_das_dzeta(psit=flux, theta=theta, zeta=zeta, t=t)
+        per.eval_das_dzeta(psit=fluxes, theta=thetas, zeta=zetas, t=ts)
+        per.eval_das_dzeta(psip=flux, theta=theta, zeta=zeta, t=t)
+        per.eval_das_dzeta(psip=fluxes, theta=thetas, zeta=zetas, t=ts)
 
-        per.eval_dms_dt(psit=flux, theta=theta, zeta=zeta, t=t)
-        per.eval_dms_dt(psit=fluxes, theta=thetas, zeta=zetas, t=ts)
-        per.eval_dms_dt(psip=flux, theta=theta, zeta=zeta, t=t)
-        per.eval_dms_dt(psip=fluxes, theta=thetas, zeta=zetas, t=ts)
+        per.eval_das_dt(psit=flux, theta=theta, zeta=zeta, t=t)
+        per.eval_das_dt(psit=fluxes, theta=thetas, zeta=zetas, t=ts)
+        per.eval_das_dt(psip=flux, theta=theta, zeta=zeta, t=t)
+        per.eval_das_dt(psip=fluxes, theta=thetas, zeta=zetas, t=ts)
 
         per.eval_phis(psit=flux, theta=theta, zeta=zeta, t=t)
         per.eval_phis(psit=fluxes, theta=thetas, zeta=zetas, t=ts)

@@ -10,8 +10,8 @@ machine = dex.Machine(
     bfield=dex.LarBfield(),
     perturbation=dex.Perturbation(
         [
-            dex.FluteMode(2e-4, LCFS, 4, 3, np.pi),
-            dex.FluteMode(4e-4, LCFS, 3, 1, np.pi),
+            dex.StaticFluteMode(2e-4, LCFS, m=4, n=3, phase=np.pi),
+            dex.StaticFluteMode(4e-4, LCFS, m=3, n=1, phase=np.pi),
         ]
     ),
 )

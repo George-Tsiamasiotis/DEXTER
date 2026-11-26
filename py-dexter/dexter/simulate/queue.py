@@ -129,8 +129,8 @@ class Queue(_ReprStrImpl):
         ...     bfield=dex.LarBfield(),
         ...     perturbation=dex.Perturbation(
         ...         [
-        ...             dex.FluteMode(epsilon=1e-3, lcfs=LCFS, m=1, n=3, phase=0),
-        ...             dex.FluteMode(epsilon=1e-3, lcfs=LCFS, m=2, n=3, phase=0),
+        ...             dex.StaticFluteMode(epsilon=1e-3, lcfs=LCFS, m=1, n=3, phase=0),
+        ...             dex.StaticFluteMode(epsilon=1e-3, lcfs=LCFS, m=2, n=3, phase=0),
         ...         ]
         ...     )
         ... )
@@ -203,8 +203,8 @@ class Queue(_ReprStrImpl):
         ...     bfield=dex.LarBfield(),
         ...     perturbation=dex.Perturbation(
         ...         [
-        ...             dex.FluteMode(epsilon=1e-3, lcfs=LCFS, m=1, n=3, phase=0),
-        ...             dex.FluteMode(epsilon=1e-3, lcfs=LCFS, m=2, n=3, phase=0),
+        ...             dex.StaticFluteMode(epsilon=1e-3, lcfs=LCFS, m=1, n=3, phase=0),
+        ...             dex.StaticFluteMode(epsilon=1e-3, lcfs=LCFS, m=2, n=3, phase=0),
         ...         ]
         ...     )
         ... )

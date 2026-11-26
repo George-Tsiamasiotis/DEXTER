@@ -88,8 +88,8 @@ class Machine:
     ...     bfield=dex.LarBfield(),
     ...     perturbation=dex.Perturbation(
     ...          [
-    ...             dex.FluteMode(1e-5, lcfs, 2, 1, 0),
-    ...             dex.FluteMode(1e-5, lcfs, 3, 1, 0),
+    ...             dex.StaticFluteMode(1e-5, lcfs, m=2, n=1, phase=np.pi),
+    ...             dex.StaticFluteMode(1e-5, lcfs, m=3, n=1),
     ...          ]
     ...     ),
     ... )
