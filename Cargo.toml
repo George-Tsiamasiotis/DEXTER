@@ -31,7 +31,7 @@ dexter-simulate = { path = "crates/dexter-simulate" }
 [workspace.package]
 authors = ["George Tsiamasiotis"]
 edition = "2024"
-version = "0.2.8-pre.1"
+version = "0.2.8-pre.2"
 rust-version = "1.100.0"
 license = "GPL-3.0-only"
 repository = "https://github.com/George-Tsiamasiotis/DEXTER"
@@ -147,7 +147,6 @@ option_as_ref_cloned = "deny"
 or_fun_call = "deny"
 panic_in_result_fn = "deny"
 partial_pub_fields = "deny"
-pattern_type_mismatch = "deny"
 redundant_clone = "deny"
 redundant_closure_for_method_calls = "deny"
 redundant_else = "deny"

@@ -1,4 +1,4 @@
-use pyo3::types::PyTuple;
+use pyo3::{exceptions::PyValueError, types::PyTuple};
 
 use crate::*;
 use dexter::dexter_machine::*;
@@ -47,7 +47,7 @@ pub fn resolve_phase_method<'py>(arg: Bound<'py, PyAny>) -> Result<PhaseMethod> 
     }
 }
 
-pub(crate) fn flux_from_params(psit: f64, psip: f64) -> MagneticFlux {
+pub fn flux_from_params(psit: f64, psip: f64) -> MagneticFlux {
     if !(psit.is_nan() ^ psip.is_nan()) {
         // This is guaranteed to be unreachable as the python decorator would have already raised an
         // exception.
@@ -58,5 +58,13 @@ pub(crate) fn flux_from_params(psit: f64, psip: f64) -> MagneticFlux {
         MagneticFlux::Toroidal(psit)
     } else {
         MagneticFlux::Poloidal(psip)
+    }
+}
+
+pub(crate) fn resolve_magnetic_flux_kind(kind: String) -> PyResult<MagneticFluxKind> {
+    match kind.to_lowercase().as_str() {
+        "toroidal" => Ok(MagneticFluxKind::Toroidal),
+        "poloidal" => Ok(MagneticFluxKind::Poloidal),
+        _ => Err(PyValueError::new_err(format!("Invalid 'kind' ({kind})"))),
     }
 }

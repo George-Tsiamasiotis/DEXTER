@@ -3,13 +3,15 @@
 from collections.abc import Collection
 from typing import TypeAlias
 
-from .modes import FluteMode, NcFluteMode
+from .modes import ArrayFluteMode, StaticFluteMode, NcFluteMode
 from .base import _flux_eval_wrap4d
 from dexter._utils import _ReprStrImpl
 from dexter._core import _PyPerturbation
 from dexter.types import Array, ArrayLike
 
-ModeObject: TypeAlias = FluteMode | NcFluteMode
+ModeObject: TypeAlias = (
+    StaticFluteMode | ArrayFluteMode | NcFluteMode
+)  # circular import :(
 
 
 class Perturbation(_ReprStrImpl):
@@ -20,7 +22,7 @@ class Perturbation(_ReprStrImpl):
     Parameters
     ----------
     modes
-        Collection containing the comprising modes. If `None`, the perturbation is 0.
+        A single mode or a collection containing the comprising modes. If `None`, the perturbation is 0.
 
     Example
     -------
@@ -28,9 +30,9 @@ class Perturbation(_ReprStrImpl):
     >>> LCFS = dex.MagneticFlux.Toroidal(0.05)
     >>> per = dex.Perturbation(
     ...     [
-    ...         dex.FluteMode(1e-4, LCFS, 3, 2, 0),
-    ...         dex.FluteMode(2e-4, LCFS, 4, 3, 0),
-    ...         dex.FluteMode(3e-4, LCFS, 5, 4, 0),
+    ...         dex.StaticFluteMode(1e-4, LCFS, m=3, n=2),
+    ...         dex.StaticFluteMode(2e-4, LCFS, m=4, n=3, phase=np.pi),
+    ...         dex.StaticFluteMode(3e-4, LCFS, m=5, n=4, phase=np.pi/2),
     ...     ]
     ... )
 
@@ -55,8 +57,8 @@ class Perturbation(_ReprStrImpl):
     >>> LCFS = dex.MagneticFlux.Toroidal(0.05)
     >>> per = dex.Perturbation(
     ...     [
-    ...         dex.FluteMode(1e-4, LCFS, 3, 2, 0),
-    ...         dex.FluteMode(2e-4, LCFS, 5, 2, 0),
+    ...         dex.StaticFluteMode(1e-4, LCFS, m=3, n=2),
+    ...         dex.StaticFluteMode(2e-4, LCFS, m=5, n=2),
     ...         dex.NcFluteMode(path, "Cubic", 3, 2),
     ...     ]
     ... )
@@ -67,24 +69,29 @@ class Perturbation(_ReprStrImpl):
 
     _r: _PyPerturbation
 
-    def __init__(self, modes: Collection[ModeObject] | None = None) -> None:
+    def __init__(
+        self,
+        modes: ModeObject | Collection[ModeObject] | None = None,
+    ) -> None:
+        if isinstance(modes, ModeObject):
+            modes = [modes]
         if modes is not None:
             _modes = [mode._r for mode in modes]
         else:
             _modes = []
         self._r = _PyPerturbation(_modes)
-        self._eval_ms = _flux_eval_wrap4d(self._r.eval_ms)
-        self._eval_dms_dflux = _flux_eval_wrap4d(self._r.eval_dms_dflux)
-        self._eval_dms_dtheta = _flux_eval_wrap4d(self._r.eval_dms_dtheta)
-        self._eval_dms_dzeta = _flux_eval_wrap4d(self._r.eval_dms_dzeta)
-        self._eval_dms_dt = _flux_eval_wrap4d(self._r.eval_dms_dt)
+        self._eval_as = _flux_eval_wrap4d(self._r.eval_as)
+        self._eval_das_dflux = _flux_eval_wrap4d(self._r.eval_das_dflux)
+        self._eval_das_dtheta = _flux_eval_wrap4d(self._r.eval_das_dtheta)
+        self._eval_das_dzeta = _flux_eval_wrap4d(self._r.eval_das_dzeta)
+        self._eval_das_dt = _flux_eval_wrap4d(self._r.eval_das_dt)
         self._eval_phis = _flux_eval_wrap4d(self._r.eval_phis)
         self._eval_dphis_dflux = _flux_eval_wrap4d(self._r.eval_dphis_dflux)
         self._eval_dphis_dtheta = _flux_eval_wrap4d(self._r.eval_dphis_dtheta)
         self._eval_dphis_dzeta = _flux_eval_wrap4d(self._r.eval_dphis_dzeta)
         self._eval_dphis_dt = _flux_eval_wrap4d(self._r.eval_dphis_dt)
 
-    def eval_ms(
+    def eval_as(
         self,
         theta: ArrayLike,
         zeta: ArrayLike,
@@ -93,9 +100,9 @@ class Perturbation(_ReprStrImpl):
         psip: ArrayLike | None = None,
     ) -> Array:
         r"""Calculates the perturbation's value as a function of $(\psi, \theta, \zeta, t)$."""
-        return self._eval_ms(theta, zeta, t, psit=psit, psip=psip)[()]
+        return self._eval_as(theta, zeta, t, psit=psit, psip=psip)[()]
 
-    def eval_dms_dflux(
+    def eval_das_dflux(
         self,
         theta: ArrayLike,
         zeta: ArrayLike,
@@ -104,9 +111,9 @@ class Perturbation(_ReprStrImpl):
         psip: ArrayLike | None = None,
     ) -> Array:
         r"""Calculates the perturbation's derivative with respect to $\psi$."""
-        return self._eval_dms_dflux(theta, zeta, t, psit=psit, psip=psip)[()]
+        return self._eval_das_dflux(theta, zeta, t, psit=psit, psip=psip)[()]
 
-    def eval_dms_dtheta(
+    def eval_das_dtheta(
         self,
         theta: ArrayLike,
         zeta: ArrayLike,
@@ -115,9 +122,9 @@ class Perturbation(_ReprStrImpl):
         psip: ArrayLike | None = None,
     ) -> Array:
         r"""Calculates the perturbation's derivative with respect to $\theta$."""
-        return self._eval_dms_dtheta(theta, zeta, t, psit=psit, psip=psip)[()]
+        return self._eval_das_dtheta(theta, zeta, t, psit=psit, psip=psip)[()]
 
-    def eval_dms_dzeta(
+    def eval_das_dzeta(
         self,
         theta: ArrayLike,
         zeta: ArrayLike,
@@ -126,9 +133,9 @@ class Perturbation(_ReprStrImpl):
         psip: ArrayLike | None = None,
     ) -> Array:
         r"""Calculates the perturbation's derivative with respect to $\zeta$."""
-        return self._eval_dms_dzeta(theta, zeta, t, psit=psit, psip=psip)[()]
+        return self._eval_das_dzeta(theta, zeta, t, psit=psit, psip=psip)[()]
 
-    def eval_dms_dt(
+    def eval_das_dt(
         self,
         theta: ArrayLike,
         zeta: ArrayLike,
@@ -137,7 +144,7 @@ class Perturbation(_ReprStrImpl):
         psip: ArrayLike | None = None,
     ) -> Array:
         r"""Calculates the perturbation's derivative with respect to $t$."""
-        return self._eval_dms_dt(theta, zeta, t, psit=psit, psip=psip)[()]
+        return self._eval_das_dt(theta, zeta, t, psit=psit, psip=psip)[()]
 
     def eval_phis(
         self,

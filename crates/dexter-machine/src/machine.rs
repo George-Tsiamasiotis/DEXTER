@@ -112,8 +112,8 @@ impl<'obj> MachineBuilder<'obj> {
     /// let current = LarCurrent;
     /// let bfield = LarBfield;
     /// let perturbation = Perturbation::new(vec![
-    ///     Box::new(FluteMode::new(1e-3, lcfs, 1, 2, 0.0)),
-    ///     Box::new(FluteMode::new(1e-3, lcfs, 1, 3, 0.0)),
+    ///     Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 2, 0.0)),
+    ///     Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 3, 0.0)),
     /// ]);
     ///
     /// let builder = MachineBuilder::new(&qfactor, &current, &bfield)
@@ -144,8 +144,8 @@ impl<'obj> MachineBuilder<'obj> {
     /// let bfield = LarBfield;
     /// let efield = GaussianEfield::new(5e-4, lcfs * 0.9, 0.02 * lcfs.value());
     /// let perturbation = Perturbation::new(vec![
-    ///     Box::new(FluteMode::new(1e-3, lcfs, 1, 2, 0.0)),
-    ///     Box::new(FluteMode::new(1e-3, lcfs, 1, 3, 0.0)),
+    ///     Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 2, 0.0)),
+    ///     Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 3, 0.0)),
     /// ]);
     ///
     /// let machine = MachineBuilder::new(&qfactor, &current, &bfield)
@@ -218,6 +218,11 @@ impl<'obj> Machine<'obj> {
             efield,
             perturbation,
         }
+    }
+
+    /// Adds a [`Perturbation`] object in the already built `machine`.
+    pub fn add_perturbation(&mut self, perturbation: &'obj Perturbation) {
+        self.perturbation = perturbation
     }
 
     /// Returns the toroidal Last Closed Flux Surface.

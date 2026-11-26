@@ -14,13 +14,7 @@ fn close_benchmark(c: &mut Criterion) {
     let qfactor = ParabolicQfactor::new(1.1, 3.9, lcfs);
     let current = LarCurrent;
     let bfield = LarBfield;
-    let perturbation = Perturbation::new(vec![
-        Box::new(FluteMode::new(1e-3, lcfs, 1, 2, 0.0)),
-        Box::new(FluteMode::new(1e-3, lcfs, 1, 4, 0.0)),
-    ]);
-    let machine = MachineBuilder::new(&qfactor, &current, &bfield)
-        .with_perturbation(&perturbation)
-        .build();
+    let machine = MachineBuilder::new(&qfactor, &current, &bfield).build();
 
     // Particle setup
     let initial = InitialConditions::boozer(0.0, MagneticFlux::Toroidal(0.2), 0.0, 0.0, 1e-4, 1e-6);

@@ -14,17 +14,17 @@ fn mode_evals(c: &mut Criterion) {
     let path = PathBuf::from(TEST_NETCDF_PATH);
     let (t, psit, theta, zeta) = (10000.0, MagneticFlux::Toroidal(0.01), 1.0, 4.0);
 
-    let flute_mode = FluteMode::new(1e-3, lcfs, 1, 2, 0.0);
+    let flute_mode = StaticFluteMode::new(1e-3, lcfs, 1, 2, 0.0);
     let nc_flute_mode = NcFluteModeBuilder::new(&path, Interpolation1dType::Steffen, 2, 1)
         .with_phase_method(PhaseMethod::Interpolation)
         .build()
         .unwrap();
-    let mut flute_mode_cache = flute_mode.generate_cache();
-    let mut nc_flute_mode_cache = nc_flute_mode.generate_cache();
+    let mut flute_mode_cache = ModeCache::default();
+    let mut nc_flute_mode_cache = ModeCache::default();
 
     // ===========================================================================================
 
-    let mut group = c.benchmark_group("Flute mode m(ψ, θ , ζ, t) evaluation");
+    let mut group = c.benchmark_group("Flute mode α(ψ, θ , ζ, t) evaluation");
 
     group.bench_with_input(
         "Analytical flute mode",
@@ -32,7 +32,7 @@ fn mode_evals(c: &mut Criterion) {
         |b, &(psit, theta, zeta, t)| {
             b.iter(|| {
                 flute_mode
-                    .eval_m(
+                    .eval_a(
                         black_box(psit),
                         black_box(theta),
                         black_box(zeta),
@@ -49,7 +49,7 @@ fn mode_evals(c: &mut Criterion) {
         |b, &(psit, theta, zeta, t)| {
             b.iter(|| {
                 nc_flute_mode
-                    .eval_m(
+                    .eval_a(
                         black_box(psit),
                         black_box(theta),
                         black_box(zeta),
@@ -64,7 +64,7 @@ fn mode_evals(c: &mut Criterion) {
 
     // ===========================================================================================
 
-    let mut group = c.benchmark_group("Flute mode dm(ψ, θ , ζ, t)/dψ evaluation");
+    let mut group = c.benchmark_group("Flute mode dα(ψ, θ , ζ, t)/dψ evaluation");
 
     group.bench_with_input(
         "Analytical flute mode",
@@ -72,7 +72,7 @@ fn mode_evals(c: &mut Criterion) {
         |b, &(psit, theta, zeta, t)| {
             b.iter(|| {
                 flute_mode
-                    .eval_dm_dflux(
+                    .eval_da_dflux(
                         black_box(psit),
                         black_box(theta),
                         black_box(zeta),
@@ -89,7 +89,7 @@ fn mode_evals(c: &mut Criterion) {
         |b, &(psit, theta, zeta, t)| {
             b.iter(|| {
                 nc_flute_mode
-                    .eval_dm_dflux(
+                    .eval_da_dflux(
                         black_box(psit),
                         black_box(theta),
                         black_box(zeta),
@@ -104,7 +104,7 @@ fn mode_evals(c: &mut Criterion) {
 
     // ===========================================================================================
 
-    let mut group = c.benchmark_group("Flute mode dm(ψ, θ , ζ, t)/dθ evaluation");
+    let mut group = c.benchmark_group("Flute mode dα(ψ, θ , ζ, t)/dθ evaluation");
 
     group.bench_with_input(
         "Analytical flute mode",
@@ -112,7 +112,7 @@ fn mode_evals(c: &mut Criterion) {
         |b, &(psit, theta, zeta, t)| {
             b.iter(|| {
                 flute_mode
-                    .eval_dm_dtheta(
+                    .eval_da_dtheta(
                         black_box(psit),
                         black_box(theta),
                         black_box(zeta),
@@ -129,7 +129,7 @@ fn mode_evals(c: &mut Criterion) {
         |b, &(psit, theta, zeta, t)| {
             b.iter(|| {
                 nc_flute_mode
-                    .eval_dm_dtheta(
+                    .eval_da_dtheta(
                         black_box(psit),
                         black_box(theta),
                         black_box(zeta),
@@ -144,7 +144,7 @@ fn mode_evals(c: &mut Criterion) {
 
     // ===========================================================================================
 
-    let mut group = c.benchmark_group("Flute mode dm(ψ, θ , ζ, t)/dζ evaluation");
+    let mut group = c.benchmark_group("Flute mode dα(ψ, θ , ζ, t)/dζ evaluation");
 
     group.bench_with_input(
         "Analytical flute mode",
@@ -152,7 +152,7 @@ fn mode_evals(c: &mut Criterion) {
         |b, &(psit, theta, zeta, t)| {
             b.iter(|| {
                 flute_mode
-                    .eval_dm_dzeta(
+                    .eval_da_dzeta(
                         black_box(psit),
                         black_box(theta),
                         black_box(zeta),
@@ -169,7 +169,7 @@ fn mode_evals(c: &mut Criterion) {
         |b, &(psit, theta, zeta, t)| {
             b.iter(|| {
                 nc_flute_mode
-                    .eval_dm_dzeta(
+                    .eval_da_dzeta(
                         black_box(psit),
                         black_box(theta),
                         black_box(zeta),

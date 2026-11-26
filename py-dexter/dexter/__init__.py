@@ -49,7 +49,12 @@ from dexter.machine.qfactors import (
 from dexter.machine.currents import CurrentObject, LarCurrent, NcCurrent
 from dexter.machine.bfields import BfieldObject, LarBfield, NcBfield
 from dexter.machine.efields import EfieldObject, NoEfield, GaussianEfield
-from dexter.machine.modes import ModeObject, FluteMode, NcFluteMode
+from dexter.machine.modes import (
+    ModeObject,
+    StaticFluteMode,
+    ArrayFluteMode,
+    NcFluteMode,
+)
 from dexter.machine.perturbation import Perturbation
 from dexter.machine.machine import Machine
 
@@ -127,7 +132,8 @@ __all__ = [
     "NcBfield",
     "NoEfield",
     "GaussianEfield",
-    "FluteMode",
+    "StaticFluteMode",
+    "ArrayFluteMode",
     "NcFluteMode",
     "Perturbation",
     "Machine",

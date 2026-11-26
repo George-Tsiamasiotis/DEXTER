@@ -1,12 +1,9 @@
 //! Representation of a total perturbation, a sum of multiple modes.
 
-use crate::{DynMode, DynModeCache, EvalError, MagneticFlux};
+use crate::{DynMode, EvalError, MagneticFlux, ModeCache};
 
 /// Reference to a vector of [`DynMode`] objects.
 pub type DynModes = Vec<DynMode>;
-
-/// Reference to a vector of [`DynModeCache`] objects.
-pub type DynModeCaches = Vec<DynModeCache>;
 
 /// A sum of an arbitrary number of [`Modes`](crate::Mode).
 ///
@@ -43,8 +40,8 @@ impl Perturbation {
     /// // from analytical flute modes
     /// let lcfs = MagneticFlux::Toroidal(0.45);
     /// let perturbation = Perturbation::new(vec![
-    ///     Box::new(FluteMode::new(1e-3, lcfs, 1, 2, 0.0)),
-    ///     Box::new(FluteMode::new(1e-3, lcfs, 1, 3, 0.0)),
+    ///     Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 2, 0.0)),
+    ///     Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 3, 0.0)),
     /// ]);
     ///
     /// // from numerical flute modes
@@ -60,7 +57,7 @@ impl Perturbation {
     /// // Or any combination of the two
     /// let perturbation = Perturbation::new(vec![
     ///     Box::new(NcFluteModeBuilder::new(&path, typ, 2, 1).build()?),
-    ///     Box::new(FluteMode::new(1e-3, lcfs, 19, 30, 0.0)),
+    ///     Box::new(StaticFluteMode::new(1e-3, lcfs, 19, 30, 0.0)),
     /// ]);
     /// # Ok::<_, MachineError>(())
     /// ```
@@ -85,19 +82,19 @@ impl Perturbation {
     /// # use std::path::PathBuf;
     /// let lcfs = MagneticFlux::Toroidal(0.45);
     /// let perturbation = Perturbation::new(vec![
-    ///     Box::new(FluteMode::new(1e-3, lcfs, 1, 2, 0.0)),
-    ///     Box::new(FluteMode::new(1e-3, lcfs, 1, 3, 0.0)),
+    ///     Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 2, 0.0)),
+    ///     Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 3, 0.0)),
     /// ]);
-    /// let mut caches: DynModeCaches = perturbation.generate_caches();
+    /// let mut caches: Box<[ModeCache]> = perturbation.generate_caches();
     /// assert_eq!(perturbation.count(), caches.len());
     ///
     /// let psit = MagneticFlux::Toroidal(0.01);
-    /// let p_of_psit = perturbation.eval_ms(psit, 3.14, 3.14, 0.0, &mut caches)?;
+    /// let p_of_psit = perturbation.eval_as(psit, 3.14, 3.14, 0.0, &mut caches)?;
     /// # Ok::<_, MachineError>(())
     /// ```
     #[must_use]
-    pub fn generate_caches(&self) -> DynModeCaches {
-        self.0.iter().map(|mode| mode.generate_cache()).collect()
+    pub fn generate_caches(&self) -> Box<[ModeCache]> {
+        vec![ModeCache::default(); self.count()].into_boxed_slice()
     }
 }
 
@@ -114,29 +111,29 @@ impl Perturbation {
     /// # use dexter_machine::*;
     /// let lcfs = MagneticFlux::Toroidal(0.45);
     /// let perturbation = Perturbation::new(vec![
-    ///     Box::new(FluteMode::new(1e-3, lcfs, 1, 2, 0.0)),
-    ///     Box::new(FluteMode::new(1e-3, lcfs, 1, 3, 0.0)),
+    ///     Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 2, 0.0)),
+    ///     Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 3, 0.0)),
     /// ]);
     /// let mut caches = perturbation.generate_caches();
     /// let psit = MagneticFlux::Toroidal(0.01);
     ///
-    /// let ms_of_psit = perturbation.eval_ms(psit, 3.14, 3.14, 0.0, &mut caches)?;
+    /// let ms_of_psit = perturbation.eval_as(psit, 3.14, 3.14, 0.0, &mut caches)?;
     /// # Ok::<_, MachineError>(())
     /// ```
-    pub fn eval_ms(
+    pub fn eval_as(
         &self,
         flux: MagneticFlux,
         theta: f64,
         zeta: f64,
         t: f64,
-        caches: &mut DynModeCaches,
+        caches: &mut [ModeCache],
     ) -> Result<f64, EvalError> {
         self.0
             .iter()
             .enumerate()
             .try_fold(0.0, |accumulator, tuple| {
                 let (index, mode) = tuple;
-                mode.eval_m(flux, theta, zeta, t, &mut caches[index])
+                mode.eval_a(flux, theta, zeta, t, &mut caches[index])
                     .map(|val| accumulator + val)
             })
     }
@@ -152,29 +149,29 @@ impl Perturbation {
     /// # use dexter_machine::*;
     /// let lcfs = MagneticFlux::Poloidal(0.45);
     /// let perturbation = Perturbation::new(vec![
-    ///     Box::new(FluteMode::new(1e-3, lcfs, 1, 2, 0.0)),
-    ///     Box::new(FluteMode::new(1e-3, lcfs, 1, 3, 0.0)),
+    ///     Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 2, 0.0)),
+    ///     Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 3, 0.0)),
     /// ]);
     /// let mut caches = perturbation.generate_caches();
     /// let psip = MagneticFlux::Poloidal(0.01);
     ///
-    /// let dms_dpsip = perturbation.eval_dms_dflux(psip, 3.14, 3.14, 0.0, &mut caches)?;
+    /// let dms_dpsip = perturbation.eval_das_dflux(psip, 3.14, 3.14, 0.0, &mut caches)?;
     /// # Ok::<_, MachineError>(())
     /// ```
-    pub fn eval_dms_dflux(
+    pub fn eval_das_dflux(
         &self,
         flux: MagneticFlux,
         theta: f64,
         zeta: f64,
         t: f64,
-        caches: &mut DynModeCaches,
+        caches: &mut [ModeCache],
     ) -> Result<f64, EvalError> {
         self.0
             .iter()
             .enumerate()
             .try_fold(0.0, |accumulator, tuple| {
                 let (index, mode) = tuple;
-                mode.eval_dm_dflux(flux, theta, zeta, t, &mut caches[index])
+                mode.eval_da_dflux(flux, theta, zeta, t, &mut caches[index])
                     .map(|val| accumulator + val)
             })
     }
@@ -190,29 +187,29 @@ impl Perturbation {
     /// # use dexter_machine::*;
     /// let lcfs = MagneticFlux::Poloidal(0.45);
     /// let perturbation = Perturbation::new(vec![
-    ///     Box::new(FluteMode::new(1e-3, lcfs, 1, 2, 0.0)),
-    ///     Box::new(FluteMode::new(1e-3, lcfs, 1, 3, 0.0)),
+    ///     Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 2, 0.0)),
+    ///     Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 3, 0.0)),
     /// ]);
     /// let mut caches = perturbation.generate_caches();
     /// let psip = MagneticFlux::Poloidal(0.01);
     ///
-    /// let dms_theta = perturbation.eval_dms_dtheta(psip, 3.14, 3.14, 0.0, &mut caches)?;
+    /// let dms_theta = perturbation.eval_das_dtheta(psip, 3.14, 3.14, 0.0, &mut caches)?;
     /// # Ok::<_, MachineError>(())
     /// ```
-    pub fn eval_dms_dtheta(
+    pub fn eval_das_dtheta(
         &self,
         flux: MagneticFlux,
         theta: f64,
         zeta: f64,
         t: f64,
-        caches: &mut DynModeCaches,
+        caches: &mut [ModeCache],
     ) -> Result<f64, EvalError> {
         self.0
             .iter()
             .enumerate()
             .try_fold(0.0, |accumulator, tuple| {
                 let (index, mode) = tuple;
-                mode.eval_dm_dtheta(flux, theta, zeta, t, &mut caches[index])
+                mode.eval_da_dtheta(flux, theta, zeta, t, &mut caches[index])
                     .map(|val| accumulator + val)
             })
     }
@@ -228,29 +225,29 @@ impl Perturbation {
     /// # use dexter_machine::*;
     /// let lcfs = MagneticFlux::Toroidal(0.45);
     /// let perturbation = Perturbation::new(vec![
-    ///     Box::new(FluteMode::new(1e-3, lcfs, 1, 2, 0.0)),
-    ///     Box::new(FluteMode::new(1e-3, lcfs, 1, 3, 0.0)),
+    ///     Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 2, 0.0)),
+    ///     Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 3, 0.0)),
     /// ]);
     /// let mut caches = perturbation.generate_caches();
     /// let psit = MagneticFlux::Toroidal(0.01);
     ///
-    /// let dms_dzeta = perturbation.eval_dms_dzeta(psit, 3.14, 3.14, 0.0, &mut caches)?;
+    /// let dms_dzeta = perturbation.eval_das_dzeta(psit, 3.14, 3.14, 0.0, &mut caches)?;
     /// # Ok::<_, MachineError>(())
     /// ```
-    pub fn eval_dms_dzeta(
+    pub fn eval_das_dzeta(
         &self,
         flux: MagneticFlux,
         theta: f64,
         zeta: f64,
         t: f64,
-        caches: &mut DynModeCaches,
+        caches: &mut [ModeCache],
     ) -> Result<f64, EvalError> {
         self.0
             .iter()
             .enumerate()
             .try_fold(0.0, |accumulator, tuple| {
                 let (index, mode) = tuple;
-                mode.eval_dm_dzeta(flux, theta, zeta, t, &mut caches[index])
+                mode.eval_da_dzeta(flux, theta, zeta, t, &mut caches[index])
                     .map(|val| accumulator + val)
             })
     }
@@ -266,22 +263,22 @@ impl Perturbation {
     /// # use dexter_machine::*;
     /// let lcfs = MagneticFlux::Poloidal(0.45);
     /// let perturbation = Perturbation::new(vec![
-    ///     Box::new(FluteMode::new(1e-3, lcfs, 1, 2, 0.0)),
-    ///     Box::new(FluteMode::new(1e-3, lcfs, 1, 3, 0.0)),
+    ///     Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 2, 0.0)),
+    ///     Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 3, 0.0)),
     /// ]);
     /// let mut caches = perturbation.generate_caches();
     /// let psip = MagneticFlux::Poloidal(0.01);
     ///
-    /// let dms_dt = perturbation.eval_dms_dt(psip, 3.14, 3.14, 0.0, &mut caches)?;
+    /// let dms_dt = perturbation.eval_das_dt(psip, 3.14, 3.14, 0.0, &mut caches)?;
     /// # Ok::<_, MachineError>(())
     /// ```
-    pub fn eval_dms_dt(
+    pub fn eval_das_dt(
         &self,
         flux: MagneticFlux,
         theta: f64,
         zeta: f64,
         t: f64,
-        caches: &mut DynModeCaches,
+        caches: &mut [ModeCache],
     ) -> Result<f64, EvalError> {
         self.0
             .iter()
@@ -289,7 +286,7 @@ impl Perturbation {
             .try_fold(0.0, |accumulator, tuple| {
                 let (index, modes) = tuple;
                 modes
-                    .eval_dm_dt(flux, theta, zeta, t, &mut caches[index])
+                    .eval_da_dt(flux, theta, zeta, t, &mut caches[index])
                     .map(|val| accumulator + val)
             })
     }
@@ -305,8 +302,8 @@ impl Perturbation {
     /// # use dexter_machine::*;
     /// let lcfs = MagneticFlux::Toroidal(0.45);
     /// let perturbation = Perturbation::new(vec![
-    ///     Box::new(FluteMode::new(1e-3, lcfs, 1, 2, 0.0)),
-    ///     Box::new(FluteMode::new(1e-3, lcfs, 1, 3, 0.0)),
+    ///     Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 2, 0.0)),
+    ///     Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 3, 0.0)),
     /// ]);
     /// let mut caches = perturbation.generate_caches();
     /// let psit = MagneticFlux::Toroidal(0.01);
@@ -320,7 +317,7 @@ impl Perturbation {
         theta: f64,
         zeta: f64,
         t: f64,
-        caches: &mut DynModeCaches,
+        caches: &mut [ModeCache],
     ) -> Result<f64, EvalError> {
         self.0
             .iter()
@@ -344,8 +341,8 @@ impl Perturbation {
     /// # use dexter_machine::*;
     /// let lcfs = MagneticFlux::Toroidal(0.45);
     /// let perturbation = Perturbation::new(vec![
-    ///     Box::new(FluteMode::new(1e-3, lcfs, 1, 2, 0.0)),
-    ///     Box::new(FluteMode::new(1e-3, lcfs, 1, 3, 0.0)),
+    ///     Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 2, 0.0)),
+    ///     Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 3, 0.0)),
     /// ]);
     /// let mut caches = perturbation.generate_caches();
     /// let psip = MagneticFlux::Poloidal(0.01);
@@ -359,7 +356,7 @@ impl Perturbation {
         theta: f64,
         zeta: f64,
         t: f64,
-        caches: &mut DynModeCaches,
+        caches: &mut [ModeCache],
     ) -> Result<f64, EvalError> {
         self.0
             .iter()
@@ -383,8 +380,8 @@ impl Perturbation {
     /// # use dexter_machine::*;
     /// let lcfs = MagneticFlux::Toroidal(0.45);
     /// let perturbation = Perturbation::new(vec![
-    ///     Box::new(FluteMode::new(1e-3, lcfs, 1, 2, 0.0)),
-    ///     Box::new(FluteMode::new(1e-3, lcfs, 1, 3, 0.0)),
+    ///     Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 2, 0.0)),
+    ///     Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 3, 0.0)),
     /// ]);
     /// let mut caches = perturbation.generate_caches();
     /// let psit = MagneticFlux::Toroidal(0.01);
@@ -398,7 +395,7 @@ impl Perturbation {
         theta: f64,
         zeta: f64,
         t: f64,
-        caches: &mut DynModeCaches,
+        caches: &mut [ModeCache],
     ) -> Result<f64, EvalError> {
         self.0
             .iter()
@@ -422,8 +419,8 @@ impl Perturbation {
     /// # use dexter_machine::*;
     /// let lcfs = MagneticFlux::Toroidal(0.45);
     /// let perturbation = Perturbation::new(vec![
-    ///     Box::new(FluteMode::new(1e-3, lcfs, 1, 2, 0.0)),
-    ///     Box::new(FluteMode::new(1e-3, lcfs, 1, 3, 0.0)),
+    ///     Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 2, 0.0)),
+    ///     Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 3, 0.0)),
     /// ]);
     /// let mut caches = perturbation.generate_caches();
     /// let psip = MagneticFlux::Poloidal(0.01);
@@ -437,7 +434,7 @@ impl Perturbation {
         theta: f64,
         zeta: f64,
         t: f64,
-        caches: &mut DynModeCaches,
+        caches: &mut [ModeCache],
     ) -> Result<f64, EvalError> {
         self.0
             .iter()
@@ -461,8 +458,8 @@ impl Perturbation {
     /// # use dexter_machine::*;
     /// let lcfs = MagneticFlux::Toroidal(0.45);
     /// let perturbation = Perturbation::new(vec![
-    ///     Box::new(FluteMode::new(1e-3, lcfs, 1, 2, 0.0)),
-    ///     Box::new(FluteMode::new(1e-3, lcfs, 1, 3, 0.0)),
+    ///     Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 2, 0.0)),
+    ///     Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 3, 0.0)),
     /// ]);
     /// let mut caches = perturbation.generate_caches();
     /// let psit = MagneticFlux::Toroidal(0.01);
@@ -476,7 +473,7 @@ impl Perturbation {
         theta: f64,
         zeta: f64,
         t: f64,
-        caches: &mut DynModeCaches,
+        caches: &mut [ModeCache],
     ) -> Result<f64, EvalError> {
         self.0
             .iter()
@@ -511,17 +508,17 @@ impl std::fmt::Debug for Perturbation {
 
 #[cfg(test)]
 mod perturbation_evals {
+    use approx::assert_relative_eq;
     use std::path::PathBuf;
 
     use crate::MagneticFlux::Toroidal;
     use crate::extract::TEST_NETCDF_PATH;
     use crate::*;
-    use approx::assert_relative_eq;
 
     use super::*;
 
     #[rustfmt::skip]
-    fn _test_time_dependent_terms(per: &Perturbation, flux: MagneticFlux) {
+    fn _test_time_independent_terms(per: &Perturbation, flux: MagneticFlux) {
         let mut c = per.generate_caches();
         let (theta, zeta, t) = (1.0, 2.0, 3.0);
         assert_eq!(per.eval_phis(flux, theta, zeta, t,&mut c).unwrap(), 0.0);
@@ -534,9 +531,9 @@ mod perturbation_evals {
     fn create_flute_mode_perturbation() -> Perturbation {
         let lcfs = Toroidal(0.45);
         Perturbation::new(vec![
-            Box::new(FluteMode::new(1.0, lcfs, 2, 3, 4.0)),
-            Box::new(FluteMode::new(5.0, lcfs, 6, 7, 8.0)),
-            Box::new(FluteMode::new(9.0, lcfs, 1, 2, 3.0)),
+            Box::new(StaticFluteMode::new(1.0, lcfs, 2, 3, 4.0)),
+            Box::new(StaticFluteMode::new(5.0, lcfs, 6, 7, 8.0)),
+            Box::new(StaticFluteMode::new(9.0, lcfs, 1, 2, 3.0)),
         ])
     }
 
@@ -556,12 +553,12 @@ mod perturbation_evals {
         let per = Perturbation::zero();
         let c = &mut per.generate_caches();
         let (p, t) = (Toroidal(0.01), 0.0); // Not used
-        assert_eq!(per.eval_ms(p, 10.0, 20.0, t, c).unwrap(), 0.0);
-        assert_eq!(per.eval_dms_dflux(p, 10.0, 20.0, t, c).unwrap(), 0.0);
-        assert_eq!(per.eval_dms_dtheta(p, 10.0, 20.0, t, c).unwrap(), 0.0);
-        assert_eq!(per.eval_dms_dzeta(p, 10.0, 20.0, t, c).unwrap(), 0.0);
-        assert_eq!(per.eval_dms_dt(p, 10.0, 20.0, t, c).unwrap(), 0.0);
-        _test_time_dependent_terms(&per, p);
+        assert_eq!(per.eval_as(p, 10.0, 20.0, t, c).unwrap(), 0.0);
+        assert_eq!(per.eval_das_dflux(p, 10.0, 20.0, t, c).unwrap(), 0.0);
+        assert_eq!(per.eval_das_dtheta(p, 10.0, 20.0, t, c).unwrap(), 0.0);
+        assert_eq!(per.eval_das_dzeta(p, 10.0, 20.0, t, c).unwrap(), 0.0);
+        assert_eq!(per.eval_das_dt(p, 10.0, 20.0, t, c).unwrap(), 0.0);
+        _test_time_independent_terms(&per, p);
     }
 
     #[test]
@@ -569,13 +566,13 @@ mod perturbation_evals {
     fn cos_perturbation_evals() {
         let per = create_flute_mode_perturbation();
         let c = &mut per.generate_caches();
-        let (p, theta, zeta, t) = (Toroidal(0.1), 0.2, 0.3, 0.0); // Not used
+        let (p, theta, zeta, t) = (Toroidal(0.2), 3.0, 5.0, 7.0); // Not used
         let eps = 1e-10;
-        assert_relative_eq!(per.eval_ms(p, theta, zeta, t, c).unwrap(), -2.46342903902, epsilon = eps);
-        assert_relative_eq!(per.eval_dms_dflux(p, theta, zeta, t, c).unwrap(), -12.3171451951, epsilon = eps);
-        assert_relative_eq!(per.eval_dms_dtheta(p, theta, zeta, t, c).unwrap(), -12.1655445266, epsilon = eps);
-        assert_relative_eq!(per.eval_dms_dzeta(p, theta, zeta, t, c).unwrap(), 15.9054673268, epsilon = eps);
-        _test_time_dependent_terms(&per, p);
+        assert_relative_eq!(per.eval_as(p, theta, zeta, t, c).unwrap(), -1.12545528061367, epsilon = eps);
+        assert_relative_eq!(per.eval_das_dflux(p, theta, zeta, t, c).unwrap(), -2.81363820153418, epsilon = eps);
+        assert_relative_eq!(per.eval_das_dtheta(p, theta, zeta, t, c).unwrap(), -5.35093895152283, epsilon = eps);
+        assert_relative_eq!(per.eval_das_dzeta(p, theta, zeta, t, c).unwrap(), 8.77612675930053, epsilon = eps);
+        _test_time_independent_terms(&per, p);
     }
 
     #[test]
@@ -584,12 +581,17 @@ mod perturbation_evals {
         let per = create_nc_flute_mode_perturbation();
         let c = &mut per.generate_caches();
         let (p, t) = (Toroidal(0.01), 0.0); // Not used
-        assert!(per.eval_ms(p, 10.0, 20.0, t, c).unwrap().is_finite());
-        assert!(per.eval_dms_dflux(p, 10.0, 20.0, t, c).unwrap().is_finite());
-        assert!(per.eval_dms_dtheta(p, 10.0, 20.0, t, c).unwrap().is_finite());
-        assert!(per.eval_dms_dzeta(p, 10.0, 20.0, t, c).unwrap().is_finite());
-        assert!(per.eval_dms_dt(p, 10.0, 20.0, t, c).unwrap().is_finite());
-        _test_time_dependent_terms(&per, p);
+        assert!(per.eval_as(p, 10.0, 20.0, t, c).unwrap().is_finite());
+        assert!(per.eval_das_dflux(p, 10.0, 20.0, t, c).unwrap().is_finite());
+        assert!(per.eval_das_dtheta(p, 10.0, 20.0, t, c).unwrap().is_finite());
+        assert!(per.eval_das_dzeta(p, 10.0, 20.0, t, c).unwrap().is_finite());
+        assert!(per.eval_das_dt(p, 10.0, 20.0, t, c).unwrap().is_finite());
+        assert_eq!(per.eval_phis(p, 10.0, 20.0, t, c).unwrap(), 0.0);
+        assert_eq!(per.eval_dphis_dflux(p, 10.0, 20.0, t, c).unwrap(), 0.0);
+        assert_eq!(per.eval_dphis_dtheta(p, 10.0, 20.0, t, c).unwrap(), 0.0);
+        assert_eq!(per.eval_dphis_dzeta(p, 10.0, 20.0, t, c).unwrap(), 0.0);
+        assert_eq!(per.eval_dphis_dt(p, 10.0, 20.0, t, c).unwrap(), 0.0);
+        _test_time_independent_terms(&per, p);
     }
 
     #[test]
@@ -604,24 +606,24 @@ mod perturbation_evals {
             assert_eq!(cache.misses(), 0);
         });
 
-        per.eval_ms(p, 10.0, 20.0, t, &mut c).unwrap();
+        per.eval_as(p, 10.0, 20.0, t, &mut c).unwrap();
 
         c.iter().for_each(|cache| {
             assert_eq!(cache.hits(), 0);
             assert_eq!(cache.misses(), 1);
         });
 
-        per.eval_ms(p, 10.0, 20.0, t, &mut c).unwrap();
+        per.eval_as(p, 10.0, 20.0, t, &mut c).unwrap();
 
         c.iter().for_each(|cache| {
             assert_eq!(cache.hits(), 1);
             assert_eq!(cache.misses(), 1);
         });
 
-        per.eval_dms_dtheta(p, 10.0, 20.0, t, &mut c).unwrap();
-        per.eval_dms_dtheta(p, 10.0, 20.0, t, &mut c).unwrap();
-        per.eval_dms_dzeta(p, 10.0, 20.0, t, &mut c).unwrap();
-        per.eval_dms_dzeta(p, 10.0, 20.0, t, &mut c).unwrap();
+        per.eval_das_dtheta(p, 10.0, 20.0, t, &mut c).unwrap();
+        per.eval_das_dtheta(p, 10.0, 20.0, t, &mut c).unwrap();
+        per.eval_das_dzeta(p, 10.0, 20.0, t, &mut c).unwrap();
+        per.eval_das_dzeta(p, 10.0, 20.0, t, &mut c).unwrap();
 
         c.iter().for_each(|cache| {
             assert_eq!(cache.hits(), 5);

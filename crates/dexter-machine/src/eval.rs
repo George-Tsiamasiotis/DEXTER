@@ -9,13 +9,12 @@ use ndarray::Array1;
 use rsl_interpolation::{Accelerator, Accelerator2d};
 
 use crate::debug_assert_non_negative_flux;
-use crate::{EvalError, FluxCoordinateState, MachineType, MagneticFlux};
+use crate::{
+    EvalError, FluxCoordinateState, MachineType, MagneticFlux, MagneticFluxKind, ModeCache,
+};
 
 /// Reference to a dynamically dispatched [`Mode`] object.
 pub type DynMode = Box<dyn Mode>;
-
-/// Reference to a dynamically dispatched [`ModeCache`] object.
-pub type DynModeCache = Box<dyn ModeCache + Send + Sync + 'static>;
 
 /// Basic machine object methods.
 pub trait MachineObject: Debug + Send + Sync {
@@ -27,6 +26,14 @@ pub trait MachineObject: Debug + Send + Sync {
 
     /// Returns the [`FluxCoordinateState`] of the toroidal `ψp` flux coordinate.
     fn psip_state(&self) -> FluxCoordinateState;
+
+    /// Returns `true` if `kind` is a [`Good`][`FluxCoordinateState::Good`] magnetic flux coordinate.
+    fn is_good_flux(&self, kind: MagneticFluxKind) -> bool {
+        match kind {
+            MagneticFluxKind::Toroidal => self.psit_state() == FluxCoordinateState::Good,
+            MagneticFluxKind::Poloidal => self.psip_state() == FluxCoordinateState::Good,
+        }
+    }
 }
 
 /// Machine geometry related quantities computation.
@@ -958,43 +965,6 @@ pub trait Efield: MachineObject + Debug + Send + Sync {
     fn eval_phi_deriv2(&self, flux: MagneticFlux) -> Result<f64, EvalError>;
 }
 
-/// Defines the behavior of objects that support caching of a [`Mode`]'s values.
-///
-/// All non-trivial [`Mode`] evaluation methods must be guarded by a:
-/// ```notest
-/// if !cache.is_updated() {
-///     cache.update()
-/// }
-/// ```
-/// statement before using the cache.
-#[expect(
-    private_bounds,
-    reason = "only used internally for creating Perturbation"
-)]
-pub trait ModeCache: DynModeCacheClone + Debug {
-    /// Checks if the cache's stored independent coordinates are up-to-date, i.e. are equal to the
-    /// passed arguments.
-    fn is_updated(&mut self, flux: f64, theta: f64, zeta: f64, t: f64) -> bool;
-
-    /// Updates the cache's coordinates and intermediate values.
-    fn update(&mut self, flux: f64, theta: f64, zeta: f64, t: f64);
-
-    /// Returns a mutable reference to the cache's `cache` array.
-    fn cache(&mut self) -> &mut [f64];
-
-    /// Returns a reference to the cache's `params` array.
-    fn params(&mut self) -> &[f64];
-
-    /// Returns a mutable reference to the cache's [`Accelerator`], if it exists.
-    fn acc(&mut self) -> Option<&mut Accelerator>;
-
-    /// Returns the cache's hits.
-    fn hits(&self) -> usize;
-
-    /// Returns the cache's misses.
-    fn misses(&self) -> usize;
-}
-
 /// Single perturbation mode related quantities computation.
 ///
 /// Provides methods for the evaluation of the mode `m` itself as well as the perturbative parallel
@@ -1011,18 +981,23 @@ pub trait Mode: MachineObject + DynModeClone + Debug + Send + Sync {
     /// Returns the toroidal mode number `n`.
     fn n(&self) -> i64;
 
-    /// Returns a default instance of the Mode's corresponding caching object.
+    /// Returns the mode frequency `ω`.
+    fn omega(&self) -> f64;
+
+    /// Updates the `cache`'s dynamical variables `ψ`, `θ`, `ζ` and `t` as well as any derived
+    /// quantities to be used in the evaluations.
     ///
-    /// # Example
+    /// # Errors
     ///
-    /// ```
-    /// # use dexter_machine::*;
-    /// let lcfs = MagneticFlux::Toroidal(0.45);
-    /// let mode = FluteMode::new(1e-3, lcfs, 3, 2, 0.0);
-    /// let cache = mode.generate_cache();
-    /// # Ok::<_, MachineError>(())
-    /// ```
-    fn generate_cache(&self) -> DynModeCache;
+    /// Returns an [`EvalError`] if the evaluation fails for any reason.
+    fn update_cache(
+        &self,
+        cache: &mut ModeCache,
+        flux: MagneticFlux,
+        theta: f64,
+        zeta: f64,
+        t: f64,
+    ) -> Result<(), EvalError>;
 
     /// Calculates the mode's amplitude `α(ψ)`.
     ///
@@ -1035,80 +1010,17 @@ pub trait Mode: MachineObject + DynModeClone + Debug + Send + Sync {
     /// ```
     /// # use dexter_machine::*;
     /// let lcfs = MagneticFlux::Toroidal(0.45);
-    /// let mode = FluteMode::new(1e-3, lcfs, 3, 2, 0.0);
+    /// let mode = StaticFluteMode::new(1e-3, lcfs, 3, 2, 0.0);
     ///
-    /// let mut cache = mode.generate_cache();
+    /// let mut cache = ModeCache::default();
     /// let psit = MagneticFlux::Toroidal(0.01);
     ///
-    /// let a_of_psit = mode.eval_amplitude(psit, 0.2, 0.3, 0.0, &mut cache)?;
+    /// let ampl_of_psit = mode.eval_amplitude(psit, &mut cache)?;
     /// # Ok::<_, MachineError>(())
     /// ```
-    fn eval_amplitude(
-        &self,
-        flux: MagneticFlux,
-        theta: f64,
-        zeta: f64,
-        t: f64,
-        cache: &mut DynModeCache,
-    ) -> Result<f64, EvalError>;
+    fn eval_amplitude(&self, flux: MagneticFlux, cache: &mut ModeCache) -> Result<f64, EvalError>;
 
-    /// Calculates the mode's phase `φ(ψ)`.
-    ///
-    /// # Errors
-    ///
-    /// Returns an [`EvalError`] if the evaluation fails for any reason.
-    ///
-    /// # Example
-    ///
-    /// ```
-    /// # use dexter_machine::*;
-    /// let lcfs = MagneticFlux::Poloidal(0.45);
-    /// let mode = FluteMode::new(1e-3, lcfs, 3, 2, 0.0);
-    ///
-    /// let mut cache = mode.generate_cache();
-    /// let psip = MagneticFlux::Poloidal(0.01);
-    ///
-    /// let phase_of_psip = mode.eval_phase(psip, 0.2, 0.3, 0.0, &mut cache)?;
-    /// # Ok::<_, MachineError>(())
-    /// ```
-    fn eval_phase(
-        &self,
-        flux: MagneticFlux,
-        theta: f64,
-        zeta: f64,
-        t: f64,
-        cache: &mut DynModeCache,
-    ) -> Result<f64, EvalError>;
-
-    /// Calculates the mode's value `m(ψ, θ, ζ, t)`.
-    ///
-    /// # Errors
-    ///
-    /// Returns an [`EvalError`] if the evaluation fails for any reason.
-    ///
-    /// # Example
-    ///
-    /// ```
-    /// # use dexter_machine::*;
-    /// let lcfs = MagneticFlux::Poloidal(0.45);
-    /// let mode = FluteMode::new(1e-3, lcfs, 3, 2, 0.0);
-    ///
-    /// let mut cache = mode.generate_cache();
-    /// let psip = MagneticFlux::Poloidal(0.01);
-    ///
-    /// let m_of_psip = mode.eval_m(psip, 0.2, 0.3, 0.0, &mut cache)?;
-    /// # Ok::<_, MachineError>(())
-    /// ```
-    fn eval_m(
-        &self,
-        flux: MagneticFlux,
-        theta: f64,
-        zeta: f64,
-        t: f64,
-        cache: &mut DynModeCache,
-    ) -> Result<f64, EvalError>;
-
-    /// Calculates the mode's derivative with respect to the magnetic flux `dm(ψ, θ, ζ, t)/dψ`.
+    /// Calculates the induced electric potential's amplitude `φ(ψ)`.
     ///
     /// # Errors
     ///
@@ -1119,24 +1031,70 @@ pub trait Mode: MachineObject + DynModeClone + Debug + Send + Sync {
     /// ```
     /// # use dexter_machine::*;
     /// let lcfs = MagneticFlux::Toroidal(0.45);
-    /// let mode = FluteMode::new(1e-3, lcfs, 3, 2, 0.0);
+    /// let mode = StaticFluteMode::new(1e-3, lcfs, 3, 2, 0.0);
     ///
-    /// let mut cache = mode.generate_cache();
+    /// let mut cache = ModeCache::default();
     /// let psit = MagneticFlux::Toroidal(0.01);
     ///
-    /// let dm_dpsit = mode.eval_dm_dflux(psit, 0.2, 0.3, 0.0, &mut cache)?;
+    /// let phi_of_psit = mode.eval_phi_amplitude(psit, &mut cache)?;
     /// # Ok::<_, MachineError>(())
     /// ```
-    fn eval_dm_dflux(
+    fn eval_phi_amplitude(
+        &self,
+        flux: MagneticFlux,
+        cache: &mut ModeCache,
+    ) -> Result<f64, EvalError>;
+
+    /// Calculates the mode's phase `β(ψ)`.
+    ///
+    /// # Errors
+    ///
+    /// Returns an [`EvalError`] if the evaluation fails for any reason.
+    ///
+    /// # Example
+    ///
+    /// ```
+    /// # use dexter_machine::*;
+    /// let lcfs = MagneticFlux::Poloidal(0.45);
+    /// let mode = StaticFluteMode::new(1e-3, lcfs, 3, 2, 0.0);
+    ///
+    /// let mut cache = ModeCache::default();
+    /// let psip = MagneticFlux::Poloidal(0.01);
+    ///
+    /// let phase_of_psip = mode.eval_phase(psip, &mut cache)?;
+    /// # Ok::<_, MachineError>(())
+    /// ```
+    fn eval_phase(&self, flux: MagneticFlux, cache: &mut ModeCache) -> Result<f64, EvalError>;
+
+    /// Calculates the mode's value `α(ψ, θ, ζ, t)`.
+    ///
+    /// # Errors
+    ///
+    /// Returns an [`EvalError`] if the evaluation fails for any reason.
+    ///
+    /// # Example
+    ///
+    /// ```
+    /// # use dexter_machine::*;
+    /// let lcfs = MagneticFlux::Poloidal(0.45);
+    /// let mode = StaticFluteMode::new(1e-3, lcfs, 3, 2, 0.0);
+    ///
+    /// let mut cache = ModeCache::default();
+    /// let psip = MagneticFlux::Poloidal(0.01);
+    ///
+    /// let a_of_psip = mode.eval_a(psip, 0.2, 0.3, 0.0, &mut cache)?;
+    /// # Ok::<_, MachineError>(())
+    /// ```
+    fn eval_a(
         &self,
         flux: MagneticFlux,
         theta: f64,
         zeta: f64,
         t: f64,
-        cache: &mut DynModeCache,
+        cache: &mut ModeCache,
     ) -> Result<f64, EvalError>;
 
-    /// Calculates the mode's derivative with respect to `θ`, `dm(ψ, θ, ζ, t)/dθ`.
+    /// Calculates the mode's derivative with respect to the magnetic flux `dα(ψ, θ, ζ, t)/dψ`.
     ///
     /// # Errors
     ///
@@ -1147,24 +1105,52 @@ pub trait Mode: MachineObject + DynModeClone + Debug + Send + Sync {
     /// ```
     /// # use dexter_machine::*;
     /// let lcfs = MagneticFlux::Toroidal(0.45);
-    /// let mode = FluteMode::new(1e-3, lcfs, 3, 2, 0.0);
+    /// let mode = StaticFluteMode::new(1e-3, lcfs, 3, 2, 0.0);
     ///
-    /// let mut cache = mode.generate_cache();
+    /// let mut cache = ModeCache::default();
     /// let psit = MagneticFlux::Toroidal(0.01);
     ///
-    /// let dm_dtheta = mode.eval_dm_dtheta(psit, 0.2, 0.3, 0.0, &mut cache)?;
+    /// let da_dpsit = mode.eval_da_dflux(psit, 0.2, 0.3, 0.0, &mut cache)?;
     /// # Ok::<_, MachineError>(())
     /// ```
-    fn eval_dm_dtheta(
+    fn eval_da_dflux(
         &self,
         flux: MagneticFlux,
         theta: f64,
         zeta: f64,
         t: f64,
-        cache: &mut DynModeCache,
+        cache: &mut ModeCache,
     ) -> Result<f64, EvalError>;
 
-    /// Calculates the mode's derivative with respect to `ζ`, `dm(ψ, θ, ζ, t)/dζ`.
+    /// Calculates the mode's derivative with respect to `θ`, `dα(ψ, θ, ζ, t)/dθ`.
+    ///
+    /// # Errors
+    ///
+    /// Returns an [`EvalError`] if the evaluation fails for any reason.
+    ///
+    /// # Example
+    ///
+    /// ```
+    /// # use dexter_machine::*;
+    /// let lcfs = MagneticFlux::Toroidal(0.45);
+    /// let mode = StaticFluteMode::new(1e-3, lcfs, 3, 2, 0.0);
+    ///
+    /// let mut cache = ModeCache::default();
+    /// let psit = MagneticFlux::Toroidal(0.01);
+    ///
+    /// let da_dtheta = mode.eval_da_dtheta(psit, 0.2, 0.3, 0.0, &mut cache)?;
+    /// # Ok::<_, MachineError>(())
+    /// ```
+    fn eval_da_dtheta(
+        &self,
+        flux: MagneticFlux,
+        theta: f64,
+        zeta: f64,
+        t: f64,
+        cache: &mut ModeCache,
+    ) -> Result<f64, EvalError>;
+
+    /// Calculates the mode's derivative with respect to `ζ`, `dα(ψ, θ, ζ, t)/dζ`.
     ///
     /// # Errors
     ///
@@ -1175,24 +1161,24 @@ pub trait Mode: MachineObject + DynModeClone + Debug + Send + Sync {
     /// ```
     /// # use dexter_machine::*;
     /// let lcfs = MagneticFlux::Poloidal(0.45);
-    /// let mode = FluteMode::new(1e-3, lcfs, 3, 2, 0.0);
+    /// let mode = StaticFluteMode::new(1e-3, lcfs, 3, 2, 0.0);
     ///
-    /// let mut cache = mode.generate_cache();
+    /// let mut cache = ModeCache::default();
     /// let psip = MagneticFlux::Poloidal(0.01);
     ///
-    /// let dm_dzeta = mode.eval_dm_dzeta(psip, 0.2, 0.3, 0.0, &mut cache)?;
+    /// let da_dzeta = mode.eval_da_dzeta(psip, 0.2, 0.3, 0.0, &mut cache)?;
     /// # Ok::<_, MachineError>(())
     /// ```
-    fn eval_dm_dzeta(
+    fn eval_da_dzeta(
         &self,
         flux: MagneticFlux,
         theta: f64,
         zeta: f64,
         t: f64,
-        cache: &mut DynModeCache,
+        cache: &mut ModeCache,
     ) -> Result<f64, EvalError>;
 
-    /// Calculates the mode's derivative with respect to `t`, `dm(ψ, θ, ζ, t)/dt`.
+    /// Calculates the mode's derivative with respect to `t`, `dα(ψ, θ, ζ, t)/dt`.
     ///
     /// # Errors
     ///
@@ -1203,21 +1189,21 @@ pub trait Mode: MachineObject + DynModeClone + Debug + Send + Sync {
     /// ```
     /// # use dexter_machine::*;
     /// let lcfs = MagneticFlux::Poloidal(0.45);
-    /// let mode = FluteMode::new(1e-3, lcfs, 3, 2, 0.0);
+    /// let mode = StaticFluteMode::new(1e-3, lcfs, 3, 2, 0.0);
     ///
-    /// let mut cache = mode.generate_cache();
+    /// let mut cache = ModeCache::default();
     /// let psip = MagneticFlux::Poloidal(0.01);
     ///
-    /// let dm_dt = mode.eval_dm_dt(psip, 0.2, 0.3, 0.0, &mut cache)?;
+    /// let da_dt = mode.eval_da_dt(psip, 0.2, 0.3, 0.0, &mut cache)?;
     /// # Ok::<_, MachineError>(())
     /// ```
-    fn eval_dm_dt(
+    fn eval_da_dt(
         &self,
         flux: MagneticFlux,
         theta: f64,
         zeta: f64,
         t: f64,
-        cache: &mut DynModeCache,
+        cache: &mut ModeCache,
     ) -> Result<f64, EvalError>;
 
     /// Calculates the value of the induced electric potential, `φ(ψ, θ, ζ, t)`.
@@ -1231,9 +1217,9 @@ pub trait Mode: MachineObject + DynModeClone + Debug + Send + Sync {
     /// ```
     /// # use dexter_machine::*;
     /// let lcfs = MagneticFlux::Poloidal(0.45);
-    /// let mode = FluteMode::new(1e-3, lcfs, 3, 2, 0.0);
+    /// let mode = StaticFluteMode::new(1e-3, lcfs, 3, 2, 0.0);
     ///
-    /// let mut cache = mode.generate_cache();
+    /// let mut cache = ModeCache::default();
     /// let psit = MagneticFlux::Toroidal(0.01);
     ///
     /// let phi_of_psit = mode.eval_phi(psit, 0.2, 0.3, 0.0, &mut cache)?;
@@ -1245,7 +1231,7 @@ pub trait Mode: MachineObject + DynModeClone + Debug + Send + Sync {
         theta: f64,
         zeta: f64,
         t: f64,
-        cache: &mut DynModeCache,
+        cache: &mut ModeCache,
     ) -> Result<f64, EvalError>;
 
     /// Calculates the derivative of the induced electric potential `φ` with respect to `ψ`,
@@ -1260,9 +1246,9 @@ pub trait Mode: MachineObject + DynModeClone + Debug + Send + Sync {
     /// ```
     /// # use dexter_machine::*;
     /// let lcfs = MagneticFlux::Poloidal(0.45);
-    /// let mode = FluteMode::new(1e-3, lcfs, 3, 2, 0.0);
+    /// let mode = StaticFluteMode::new(1e-3, lcfs, 3, 2, 0.0);
     ///
-    /// let mut cache = mode.generate_cache();
+    /// let mut cache = ModeCache::default();
     /// let psip = MagneticFlux::Poloidal(0.01);
     ///
     /// let dphi_dpsip = mode.eval_dphi_dflux(psip, 0.2, 0.3, 0.0, &mut cache)?;
@@ -1274,7 +1260,7 @@ pub trait Mode: MachineObject + DynModeClone + Debug + Send + Sync {
         theta: f64,
         zeta: f64,
         t: f64,
-        cache: &mut DynModeCache,
+        cache: &mut ModeCache,
     ) -> Result<f64, EvalError>;
 
     /// Calculates the derivative of the induced electric potential `φ` with respect to `θ`,
@@ -1289,9 +1275,9 @@ pub trait Mode: MachineObject + DynModeClone + Debug + Send + Sync {
     /// ```
     /// # use dexter_machine::*;
     /// let lcfs = MagneticFlux::Poloidal(0.45);
-    /// let mode = FluteMode::new(1e-3, lcfs, 3, 2, 0.0);
+    /// let mode = StaticFluteMode::new(1e-3, lcfs, 3, 2, 0.0);
     ///
-    /// let mut cache = mode.generate_cache();
+    /// let mut cache = ModeCache::default();
     /// let psit = MagneticFlux::Toroidal(0.01);
     ///
     /// let dphi_dtheta = mode.eval_dphi_dtheta(psit, 0.2, 0.3, 0.0, &mut cache)?;
@@ -1303,7 +1289,7 @@ pub trait Mode: MachineObject + DynModeClone + Debug + Send + Sync {
         theta: f64,
         zeta: f64,
         t: f64,
-        cache: &mut DynModeCache,
+        cache: &mut ModeCache,
     ) -> Result<f64, EvalError>;
 
     /// Calculates the derivative of the induced electric potential `φ` with respect to `ζ`,
@@ -1318,9 +1304,9 @@ pub trait Mode: MachineObject + DynModeClone + Debug + Send + Sync {
     /// ```
     /// # use dexter_machine::*;
     /// let lcfs = MagneticFlux::Poloidal(0.45);
-    /// let mode = FluteMode::new(1e-3, lcfs, 3, 2, 0.0);
+    /// let mode = StaticFluteMode::new(1e-3, lcfs, 3, 2, 0.0);
     ///
-    /// let mut cache = mode.generate_cache();
+    /// let mut cache = ModeCache::default();
     /// let psip = MagneticFlux::Poloidal(0.01);
     ///
     /// let dphi_dzeta = mode.eval_dphi_dzeta(psip, 0.2, 0.3, 0.0, &mut cache)?;
@@ -1332,7 +1318,7 @@ pub trait Mode: MachineObject + DynModeClone + Debug + Send + Sync {
         theta: f64,
         zeta: f64,
         t: f64,
-        cache: &mut DynModeCache,
+        cache: &mut ModeCache,
     ) -> Result<f64, EvalError>;
 
     /// Calculates the derivative of the induced electric potential `φ` with respect to `t`,
@@ -1347,9 +1333,9 @@ pub trait Mode: MachineObject + DynModeClone + Debug + Send + Sync {
     /// ```
     /// # use dexter_machine::*;
     /// let lcfs = MagneticFlux::Poloidal(0.45);
-    /// let mode = FluteMode::new(1e-3, lcfs, 3, 2, 0.0);
+    /// let mode = StaticFluteMode::new(1e-3, lcfs, 3, 2, 0.0);
     ///
-    /// let mut cache = mode.generate_cache();
+    /// let mut cache = ModeCache::default();
     /// let psit = MagneticFlux::Toroidal(0.01);
     ///
     /// let dphi_dt = mode.eval_dphi_dt(psit, 0.2, 0.3, 0.0, &mut cache)?;
@@ -1361,7 +1347,7 @@ pub trait Mode: MachineObject + DynModeClone + Debug + Send + Sync {
         theta: f64,
         zeta: f64,
         t: f64,
-        cache: &mut DynModeCache,
+        cache: &mut ModeCache,
     ) -> Result<f64, EvalError>;
 }
 
@@ -1376,12 +1362,6 @@ trait DynModeClone {
     fn clone_box(&self) -> DynMode;
 }
 
-/// Clone `Box<dyn ModeCache>`.
-trait DynModeCacheClone {
-    /// Clone box.
-    fn clone_box(&self) -> DynModeCache;
-}
-
 impl<M> DynModeClone for M
 where
     M: 'static + Mode + Clone,
@@ -1391,22 +1371,7 @@ where
     }
 }
 
-impl<C> DynModeCacheClone for C
-where
-    C: 'static + ModeCache + Clone + Send + Sync + 'static,
-{
-    fn clone_box(&self) -> DynModeCache {
-        Box::new(self.clone())
-    }
-}
-
 impl Clone for DynMode {
-    fn clone(&self) -> Self {
-        self.clone_box()
-    }
-}
-
-impl Clone for DynModeCache {
     fn clone(&self) -> Self {
         self.clone_box()
     }

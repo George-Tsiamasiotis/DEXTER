@@ -18,7 +18,7 @@ use std::time::Duration;
 
 use dexter_common::f64_slice_getter;
 use dexter_comspace::{CriticalPoint, EnergyPzetaPlane, EnergyPzetaPosition, OrbitType};
-use dexter_machine::{DynModeCaches, Machine, MachineBuilder};
+use dexter_machine::{Machine, MachineBuilder, ModeCache};
 
 use crate::SolverParams;
 use evolution::Evolution;
@@ -32,7 +32,7 @@ pub(crate) struct IntegrationCaches {
     /// The 2D integration Accelerator.
     acc: Accelerator2d,
     /// The caches of the perturbation's modes.
-    mode_caches: DynModeCaches,
+    mode_caches: Box<[ModeCache]>,
 }
 
 impl IntegrationCaches {
@@ -47,7 +47,7 @@ impl IntegrationCaches {
     }
 
     /// Returns a mutable reference to mode caches.
-    pub(crate) fn mode_caches(&mut self) -> &mut DynModeCaches {
+    pub(crate) fn mode_caches(&mut self) -> &mut Box<[ModeCache]> {
         &mut self.mode_caches
     }
 }
@@ -225,8 +225,8 @@ impl Particle {
     /// let bfield = LarBfield;
     /// let efield = GaussianEfield::new(5e-4, lcfs * 0.9, 0.02 * lcfs.value());
     /// let perturbation = Perturbation::new(vec![
-    ///     Box::new(FluteMode::new(1e-4, lcfs, 1, 2, 0.0)),
-    ///     Box::new(FluteMode::new(1e-5, lcfs, 1, 3, 0.0)),
+    ///     Box::new(StaticFluteMode::new(1e-4, lcfs, 1, 2, 0.0)),
+    ///     Box::new(StaticFluteMode::new(1e-5, lcfs, 1, 3, 0.0)),
     /// ]);
     ///
     /// let machine = MachineBuilder::new(&qfactor, &current, &bfield)
@@ -246,7 +246,7 @@ impl Particle {
     ///
     /// ```
     pub fn integrate(&mut self, machine: Machine, teval: (f64, f64), solver_params: &SolverParams) {
-        self.initial_conditions.ensure_finalized(machine);
+        self.finalize_initial_conditions(machine);
         integrate::integrate(self, machine, teval, solver_params);
     }
 
@@ -277,8 +277,8 @@ impl Particle {
     /// let bfield = LarBfield;
     /// let efield = GaussianEfield::new(5e-4, lcfs * 0.9, 0.02 * lcfs.value());
     /// let perturbation = Perturbation::new(vec![
-    ///     Box::new(FluteMode::new(1e-4, lcfs, 1, 2, 0.0)),
-    ///     Box::new(FluteMode::new(1e-5, lcfs, 1, 3, 0.0)),
+    ///     Box::new(StaticFluteMode::new(1e-4, lcfs, 1, 2, 0.0)),
+    ///     Box::new(StaticFluteMode::new(1e-5, lcfs, 1, 3, 0.0)),
     /// ]);
     ///
     /// let machine = MachineBuilder::new(&qfactor, &current, &bfield)
@@ -312,7 +312,7 @@ impl Particle {
         intersect_params: &IntersectParams,
         solver_params: &SolverParams,
     ) {
-        self.initial_conditions.ensure_finalized(machine);
+        self.finalize_initial_conditions(machine);
         intersect::intersect(self, machine, intersect_params, solver_params);
     }
 
@@ -342,14 +342,9 @@ impl Particle {
     /// let current = LarCurrent;
     /// let bfield = LarBfield;
     /// let efield = GaussianEfield::new(5e-4, lcfs * 0.9, 0.02 * lcfs.value());
-    /// let perturbation = Perturbation::new(vec![
-    ///     Box::new(FluteMode::new(1e-4, lcfs, 1, 2, 0.0)),
-    ///     Box::new(FluteMode::new(1e-5, lcfs, 1, 3, 0.0)),
-    /// ]);
     ///
     /// let machine = MachineBuilder::new(&qfactor, &current, &bfield)
     ///     .with_efield(&efield)
-    ///     .with_perturbation(&perturbation)
     ///     .build();
     ///
     /// // ===========
@@ -365,7 +360,7 @@ impl Particle {
     ///
     /// ```
     pub fn close(&mut self, machine: Machine, periods: usize, solver_params: &SolverParams) {
-        self.initial_conditions.ensure_finalized(machine);
+        self.finalize_initial_conditions(machine);
         // ignore perturbation
         let machine = MachineBuilder::new(machine.qfactor(), machine.current(), machine.bfield())
             .with_efield(machine.efield())
@@ -409,7 +404,6 @@ impl Particle {
     ///
     /// [`R. B. White`]: https://doi.org/10.1142/P440
     pub fn classify(&mut self, machine: Machine) {
-        self.initial_conditions.ensure_finalized(machine);
         self._classify(machine, None);
     }
 
@@ -635,9 +629,9 @@ impl std::fmt::Debug for Particle {
             .field("E-Pζ position", &self.energy_pzeta_position)
             .field("orbit_type", &self.orbit_type)
             .field("frequencies", &self.frequencies)
-            .field("initial_energy  ", &format!("{:?}", self.initial_energy()))
+            .field("initial_energy", &format!("{:?}", self.initial_energy()))
             .field("final_energy  ", &format!("{:?}", self.final_energy()))
-            .field("energy rsd", &self.energy_rsd())
+            .field("energy_rsd    ", &format!("{:?}", self.energy_rsd()))
             .finish()
     }
 }

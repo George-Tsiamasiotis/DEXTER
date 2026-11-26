@@ -13,8 +13,8 @@ def test_analytical():
     )
     machine.perturbation = dex.Perturbation(
         [
-            dex.FluteMode(1e-5, lcfs, 3, 1, 0),
-            dex.FluteMode(1e-5, lcfs, 3, 2, 0),
+            dex.StaticFluteMode(1e-5, lcfs, m=3, n=1),
+            dex.StaticFluteMode(1e-5, lcfs, m=3, n=2),
         ]
     )
     assert machine.baxis == 2
@@ -41,8 +41,8 @@ def test_analytical_no_geometry():
         bfield=dex.LarBfield(),
         perturbation=dex.Perturbation(
             [
-                dex.FluteMode(1e-5, lcfs, 3, 1, 0),
-                dex.FluteMode(1e-5, lcfs, 3, 2, 0),
+                dex.StaticFluteMode(1e-5, lcfs, m=3, n=1),
+                dex.StaticFluteMode(1e-5, lcfs, m=3, n=2),
             ]
         ),
     )

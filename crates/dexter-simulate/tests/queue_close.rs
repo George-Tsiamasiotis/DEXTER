@@ -14,8 +14,8 @@ fn queue_close_parQ_larC_larB_cosP() -> Result<(), SimulationError> {
     let current = LarCurrent;
     let bfield = LarBfield;
     let perturbation = Perturbation::new(vec![
-        Box::new(FluteMode::new(1e-3, lcfs, 1, 2, 0.0)),
-        Box::new(FluteMode::new(1e-3, lcfs, 1, 4, 0.0)),
+        Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 2, 0.0)),
+        Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 4, 0.0)),
     ]);
     let machine = MachineBuilder::new(&qfactor, &current, &bfield)
         .with_perturbation(&perturbation)

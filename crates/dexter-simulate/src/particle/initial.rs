@@ -198,16 +198,21 @@ impl InitialConditions {
         // State needs `rho` to evaluate itself, which is uninitialized in the mixed case.
         if self.coordinate_set.is_mixed() {
             true_pzeta0 = Some(self.state.pzeta);
-            // WARN: Not sure if the perturbation should be included here. If so, also update
-            // the GCState method.
             let acc = &mut Accelerator::new();
+            let caches = &mut machine.perturbation().generate_caches();
             let flux = *self.state.flux();
+            let theta = self.state.theta;
+            let zeta = self.state.zeta;
+            let t = self.state.t;
             let psip = match flux.kind() {
                 MagneticFluxKind::Toroidal => machine.qfactor().eval_other(flux, acc)?,
                 MagneticFluxKind::Poloidal => flux,
             };
             let g = machine.current().eval_g(flux, acc)?;
-            self.state.rho = (self.state.pzeta + psip.value()) / g;
+            let alpha = machine
+                .perturbation()
+                .eval_as(flux, theta, zeta, t, caches)?;
+            self.state.rho = (self.state.pzeta + psip.value()) / g - alpha;
         }
 
         let mut caches = IntegrationCaches {
@@ -363,8 +368,8 @@ mod test {
         let current = LarCurrent;
         let bfield = LarBfield;
         let perturbation = Perturbation::new(vec![
-            Box::new(FluteMode::new(1e-4, lcfs, 1, 2, 0.0)),
-            Box::new(FluteMode::new(1e-5, lcfs, 1, 3, 0.0)),
+            Box::new(StaticFluteMode::new(1e-4, lcfs, 1, 2, 0.0)),
+            Box::new(StaticFluteMode::new(1e-5, lcfs, 1, 3, 0.0)),
         ]);
         let machine = MachineBuilder::new(&qfactor, &current, &bfield)
             .with_perturbation(&perturbation)
@@ -434,8 +439,8 @@ mod test {
         let current = LarCurrent;
         let bfield = LarBfield;
         let perturbation = Perturbation::new(vec![
-            Box::new(FluteMode::new(1e-4, lcfs, 1, 2, 0.0)),
-            Box::new(FluteMode::new(1e-5, lcfs, 1, 3, 0.0)),
+            Box::new(StaticFluteMode::new(1e-4, lcfs, 1, 2, 0.0)),
+            Box::new(StaticFluteMode::new(1e-5, lcfs, 1, 3, 0.0)),
         ]);
         let machine = MachineBuilder::new(&qfactor, &current, &bfield)
             .with_perturbation(&perturbation)

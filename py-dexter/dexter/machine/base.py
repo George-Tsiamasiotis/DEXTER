@@ -40,7 +40,14 @@ from dexter._core import (
 )
 from dexter._utils import _ReprStrImpl
 from dexter.machine.flux import MagneticFlux
-from dexter.types import ArrayLike, Array, Array1, FluxCoordinateState, MachineType
+from dexter.types import (
+    ArrayLike,
+    Array,
+    Array1,
+    FluxCoordinateState,
+    MachineType,
+    MagneticFluxKind,
+)
 
 # Evaluation method signatures as defined in `_core.pyi`
 _FluxEval1dMethod: TypeAlias = Callable[[float, float], float]
@@ -59,7 +66,7 @@ def _flux_eval_wrap1d(method: _FluxEval1dMethod) -> np.vectorize:
         else:
             raise TypeError("One of `psit` or `psip` must be passed")
 
-    return np.vectorize(new_func)
+    return np.vectorize(new_func, otypes=[float])
 
 
 def _flux_eval_wrap2d(method: _FluxEval2dMethod) -> np.vectorize:
@@ -73,7 +80,7 @@ def _flux_eval_wrap2d(method: _FluxEval2dMethod) -> np.vectorize:
         else:
             raise TypeError("One of `psit` or `psip` must be passed")
 
-    return np.vectorize(new_func)
+    return np.vectorize(new_func, otypes=[float])
 
 
 def _flux_eval_wrap4d(method: _FluxEval4dMethod) -> np.vectorize:
@@ -93,7 +100,7 @@ def _flux_eval_wrap4d(method: _FluxEval4dMethod) -> np.vectorize:
         else:
             raise TypeError("One of `psit` or `psip` must be passed")
 
-    return np.vectorize(new_func)
+    return np.vectorize(new_func, otypes=[float])
 
 
 class MachineObject(_ReprStrImpl):
@@ -119,6 +126,16 @@ class MachineObject(_ReprStrImpl):
         self.machine_type = self._r.machine_type
         self.psit_state = self._r.psit_state
         self.psip_state = self._r.psip_state
+
+    def is_good_flux(self, kind: MagneticFluxKind) -> bool:
+        r"""Returns `true` if `kind` is a `Good` flux coordinate.
+
+        Parameters
+        ----------
+        kind
+            The kind of magnetic flux.
+        """
+        return self._r.is_good_flux(kind)
 
 
 class Geometry(_ReprStrImpl):
@@ -524,23 +541,28 @@ class Mode(_ReprStrImpl):
         The poloidal number $m$.
     n
         The toroidal number $n$.
+    omega
+        The mode frequency $\omega$.
     """
 
     _r: _PyMode
     m: int
     n: int
+    omega: float
 
     def __init__(self) -> None:
         self.m = self._r.m
         self.n = self._r.n
+        self.omega = self._r.omega
 
-        self._eval_amplitude = _flux_eval_wrap4d(self._r.eval_amplitude)
-        self._eval_phase = _flux_eval_wrap4d(self._r.eval_phase)
-        self._eval_m = _flux_eval_wrap4d(self._r.eval_m)
-        self._eval_dm_dflux = _flux_eval_wrap4d(self._r.eval_dm_dflux)
-        self._eval_dm_dtheta = _flux_eval_wrap4d(self._r.eval_dm_dtheta)
-        self._eval_dm_dzeta = _flux_eval_wrap4d(self._r.eval_dm_dzeta)
-        self._eval_dm_dt = _flux_eval_wrap4d(self._r.eval_dm_dt)
+        self._eval_amplitude = _flux_eval_wrap1d(self._r.eval_amplitude)
+        self._eval_phi_amplitude = _flux_eval_wrap1d(self._r.eval_phi_amplitude)
+        self._eval_phase = _flux_eval_wrap1d(self._r.eval_phase)
+        self._eval_a = _flux_eval_wrap4d(self._r.eval_a)
+        self._eval_da_dflux = _flux_eval_wrap4d(self._r.eval_da_dflux)
+        self._eval_da_dtheta = _flux_eval_wrap4d(self._r.eval_da_dtheta)
+        self._eval_da_dzeta = _flux_eval_wrap4d(self._r.eval_da_dzeta)
+        self._eval_da_dt = _flux_eval_wrap4d(self._r.eval_da_dt)
         self._eval_phi = _flux_eval_wrap4d(self._r.eval_phi)
         self._eval_dphi_dflux = _flux_eval_wrap4d(self._r.eval_dphi_dflux)
         self._eval_dphi_dtheta = _flux_eval_wrap4d(self._r.eval_dphi_dtheta)
@@ -549,27 +571,29 @@ class Mode(_ReprStrImpl):
 
     def eval_amplitude(
         self,
-        theta: ArrayLike,
-        zeta: ArrayLike,
-        t: ArrayLike,
         psit: ArrayLike | None = None,
         psip: ArrayLike | None = None,
     ) -> Array:
-        r"""Calculates **the amplitude** $\alpha_{m,n}(\psi, \theta, \zeta, t)$."""
-        return self._eval_amplitude(theta, zeta, t, psit=psit, psip=psip)[()]
+        r"""Calculates the **amplitude** $\alpha_{m,n}(\psi)$."""
+        return self._eval_amplitude(psit, psip)[()]
+
+    def eval_phi_amplitude(
+        self,
+        psit: ArrayLike | None = None,
+        psip: ArrayLike | None = None,
+    ) -> Array:
+        r"""Calculates the induced electric potential's **amplitude** $\phi_{m,n}(\psi)$."""
+        return self._eval_phi_amplitude(psit, psip)[()]
 
     def eval_phase(
         self,
-        theta: ArrayLike,
-        zeta: ArrayLike,
-        t: ArrayLike,
         psit: ArrayLike | None = None,
         psip: ArrayLike | None = None,
     ) -> Array:
-        r"""Calculates **the phase** $\phi(\psi, \theta, \zeta, t)$."""
-        return self._eval_phase(theta, zeta, t, psit=psit, psip=psip)[()]
+        r"""Calculates **the phase** $\phi(\psi)$."""
+        return self._eval_phase(psit, psip)[()]
 
-    def eval_m(
+    def eval_a(
         self,
         theta: ArrayLike,
         zeta: ArrayLike,
@@ -577,10 +601,10 @@ class Mode(_ReprStrImpl):
         psit: ArrayLike | None = None,
         psip: ArrayLike | None = None,
     ) -> Array:
-        r"""Calculates the mode's value $m(\psi, \theta, \zeta, t)$."""
-        return self._eval_m(theta, zeta, t, psit=psit, psip=psip)[()]
+        r"""Calculates the mode's value $\alpha(\psi, \theta, \zeta, t)$."""
+        return self._eval_a(theta, zeta, t, psit=psit, psip=psip)[()]
 
-    def eval_dm_dflux(
+    def eval_da_dflux(
         self,
         theta: ArrayLike,
         zeta: ArrayLike,
@@ -588,10 +612,10 @@ class Mode(_ReprStrImpl):
         psit: ArrayLike | None = None,
         psip: ArrayLike | None = None,
     ) -> Array:
-        r"""Calculates the mode's derivative $dm(\psi, \theta, \zeta, t)/d\psi$."""
-        return self._eval_dm_dflux(theta, zeta, t, psit=psit, psip=psip)[()]
+        r"""Calculates the mode's derivative $d\alpha(\psi, \theta, \zeta, t)/d\psi$."""
+        return self._eval_da_dflux(theta, zeta, t, psit=psit, psip=psip)[()]
 
-    def eval_dm_dtheta(
+    def eval_da_dtheta(
         self,
         theta: ArrayLike,
         zeta: ArrayLike,
@@ -599,10 +623,10 @@ class Mode(_ReprStrImpl):
         psit: ArrayLike | None = None,
         psip: ArrayLike | None = None,
     ) -> Array:
-        r"""Calculates the mode's derivative $dm(\psi, \theta, \zeta, t)/d\theta$."""
-        return self._eval_dm_dtheta(theta, zeta, t, psit=psit, psip=psip)[()]
+        r"""Calculates the mode's derivative $d\alpha(\psi, \theta, \zeta, t)/d\theta$."""
+        return self._eval_da_dtheta(theta, zeta, t, psit=psit, psip=psip)[()]
 
-    def eval_dm_dzeta(
+    def eval_da_dzeta(
         self,
         theta: ArrayLike,
         zeta: ArrayLike,
@@ -610,10 +634,10 @@ class Mode(_ReprStrImpl):
         psit: ArrayLike | None = None,
         psip: ArrayLike | None = None,
     ) -> Array:
-        r"""Calculates the mode's derivative $dm(\psi, \theta, \zeta, t)/d\zeta$."""
-        return self._eval_dm_dzeta(theta, zeta, t, psit=psit, psip=psip)[()]
+        r"""Calculates the mode's derivative $d\alpha(\psi, \theta, \zeta, t)/d\zeta$."""
+        return self._eval_da_dzeta(theta, zeta, t, psit=psit, psip=psip)[()]
 
-    def eval_dm_dt(
+    def eval_da_dt(
         self,
         theta: ArrayLike,
         zeta: ArrayLike,
@@ -621,8 +645,8 @@ class Mode(_ReprStrImpl):
         psit: ArrayLike | None = None,
         psip: ArrayLike | None = None,
     ) -> Array:
-        r"""Calculates the mode's derivative $dm(\psi, \theta, \zeta, t)/dt$."""
-        return self._eval_dm_dt(theta, zeta, t, psit=psit, psip=psip)[()]
+        r"""Calculates the mode's derivative $d\alpha(\psi, \theta, \zeta, t)/dt$."""
+        return self._eval_da_dt(theta, zeta, t, psit=psit, psip=psip)[()]
 
     def eval_phi(
         self,
@@ -643,7 +667,7 @@ class Mode(_ReprStrImpl):
         psit: ArrayLike | None = None,
         psip: ArrayLike | None = None,
     ) -> Array:
-        r"""Calculates the derivative of the induced electric potential $\phi$ with respect to $\psi$."""
+        r"""Calculates the derivative of the induced electric potential $d\phi(\psi, \theta, \zeta, t)/d\psi$."""
         return self._eval_dphi_dflux(theta, zeta, t, psit=psit, psip=psip)[()]
 
     def eval_dphi_dtheta(
@@ -654,7 +678,7 @@ class Mode(_ReprStrImpl):
         psit: ArrayLike | None = None,
         psip: ArrayLike | None = None,
     ) -> Array:
-        r"""Calculates the derivative of the induced electric potential $\phi$ with respect to $\theta$."""
+        r"""Calculates the derivative of the induced electric potential $d\phi(\psi, \theta, \zeta, t)/d\theta$."""
         return self._eval_dphi_dtheta(theta, zeta, t, psit=psit, psip=psip)[()]
 
     def eval_dphi_dzeta(
@@ -665,7 +689,7 @@ class Mode(_ReprStrImpl):
         psit: ArrayLike | None = None,
         psip: ArrayLike | None = None,
     ) -> Array:
-        r"""Calculates the derivative of the induced electric potential $\phi$ with respect to $\zeta$."""
+        r"""Calculates the derivative of the induced electric potential $d\phi(\psi, \theta, \zeta, t)/d\zeta$."""
         return self._eval_dphi_dzeta(theta, zeta, t, psit=psit, psip=psip)[()]
 
     def eval_dphi_dt(
@@ -676,5 +700,5 @@ class Mode(_ReprStrImpl):
         psit: ArrayLike | None = None,
         psip: ArrayLike | None = None,
     ) -> Array:
-        r"""Calculates the derivative of the induced electric potential $\phi$ with respect to $t$."""
+        r"""Calculates the derivative of the induced electric potential $d\phi(\psi, \theta, \zeta, t)/dt$."""
         return self._eval_dphi_dt(theta, zeta, t, psit=psit, psip=psip)[()]

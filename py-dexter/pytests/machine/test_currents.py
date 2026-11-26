@@ -6,10 +6,14 @@ from semver import Version
 
 def test_lar():
     current = dex.LarCurrent()
+    assert current.is_good_flux("Toroidal")
+    assert current.is_good_flux("Poloidal")
     _test_current_base(current)
 
 
 def test_nc(nc_current: dex.NcCurrent):
+    assert nc_current.is_good_flux("Toroidal")
+    assert nc_current.is_good_flux("Poloidal")
     _test_current_base(nc_current)
     assert nc_current.interp_type == "Cubic"
     assert isinstance(nc_current.path, str)

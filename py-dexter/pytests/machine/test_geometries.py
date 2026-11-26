@@ -7,6 +7,8 @@ from semver import Version
 
 def test_lar():
     geometry = dex.LarGeometry(2, 1.75, 0.5)
+    assert geometry.is_good_flux("Toroidal")
+    assert not geometry.is_good_flux("Poloidal")
     _test_geometry_base(geometry)
 
 
@@ -16,6 +18,8 @@ def test_nc(nc_geometry: dex.NcGeometry):
     _test_geometry_base(nc_geometry)
     assert isinstance(nc_geometry.path, str)
     assert isinstance(nc_geometry.netcdf_version, Version)
+    assert nc_geometry.is_good_flux("Toroidal")
+    assert nc_geometry.is_good_flux("Poloidal")
     assert nc_geometry.interp1d_type == "Cubic"
     assert nc_geometry.interp2d_type == "Bicubic"
     assert nc_geometry.psit_last is not None

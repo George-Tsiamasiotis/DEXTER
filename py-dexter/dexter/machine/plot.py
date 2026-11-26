@@ -33,7 +33,7 @@ from dexter.machine.machine import Machine
 from dexter.machine.base import MachineObject
 from dexter.machine.qfactors import ArrayQfactor, NcQfactor, QfactorObject
 from dexter.machine.currents import NcCurrent
-from dexter.machine.modes import FluteMode, ModeObject
+from dexter.machine.modes import ArrayFluteMode, StaticFluteMode, ModeObject
 from dexter.comspace.curve import StationaryCurve
 
 TAU = 2 * np.pi
@@ -760,107 +760,156 @@ def plot_mode(
 
     flux = _resolve_magnetic_flux_kind(mode, flux)
 
-    fig = plt.figure(figsize=(5, 3))
-    axes = fig.subplots(2, 1)
-    axa: Axes = axes[0]
-    axp: Axes = axes[1]
-    twa = axa.twinx()
-    twp = axp.twinx()
+    fig = plt.figure(figsize=(6, 3.9))
+    axes = fig.subplots(3, 1)
+    axalpha: Axes = axes[0]
+    axphi: Axes = axes[1]
+    axphase: Axes = axes[2]
+    twalpha = axalpha.twinx()
+    twphi = axphi.twinx()
+    twphase = axphase.twinx()
 
     m = mode.m
     n = mode.n
     sub = f"{m},{n}"
 
     if flux == "Toroidal":
-        if isinstance(mode, FluteMode):
+        if isinstance(mode, StaticFluteMode):
             psit_last = mode.lcfs.value
+        elif isinstance(mode, ArrayFluteMode):
+            psit_last = mode.flux_array[-1]
         else:
-            psit_last: float = getattr(mode, "psit_array")[-1]
-        fluxes = np.linspace(1e-10, psit_last, points)
+            psit_last = cast(np.ndarray, mode.psit_array)[-1]
+        fluxes = np.linspace(1e-4, 0.99999, points) * psit_last
         fluxes_norm = fluxes / psit_last
         flux_arg_name = "psit"
         flux_tex = r"\psi_t"
         flux_last_tex = r"\psi_{t, LCFS}"
     else:
-        if isinstance(mode, FluteMode):
+        if isinstance(mode, StaticFluteMode):
             psip_last = mode.lcfs.value
+        elif isinstance(mode, ArrayFluteMode):
+            psip_last = mode.flux_array[-1]
         else:
-            psip_last: float = getattr(mode, "psip_array")[-1]
-        fluxes = np.linspace(1e-10, psip_last, points)
+            psip_last = cast(np.ndarray, mode.psip_array)[-1]
+        fluxes = np.linspace(1e-4, 0.99999, points) * psip_last
         fluxes_norm = fluxes / psip_last
         flux_arg_name = "psip"
         flux_tex = r"\psi_p"
         flux_last_tex = r"\psi_{p,LCFS}"
 
-    eval_args = {flux_arg_name: fluxes, "theta": 0, "zeta": 0, "t": 0}
-    alpha = mode.eval_amplitude(**eval_args)
-    phase = mode.eval_phase(**eval_args)
-    dalpha = mode.eval_dm_dflux(**eval_args)
-    dphase = np.gradient(phase)
+    eval_args1d = {flux_arg_name: fluxes}
+    eval_args4d = {flux_arg_name: fluxes, "theta": 0, "zeta": 0, "t": 0}
+    alpha = mode.eval_amplitude(**eval_args1d)
+    phi = mode.eval_phi_amplitude(**eval_args1d)
+    phase = mode.eval_phase(**eval_args1d)
+    dalpha = mode.eval_da_dflux(**eval_args4d)
+    dphi = mode.eval_dphi_dflux(**eval_args4d)
+    dphase = np.gradient(phase, edge_order=2)
 
     ALPHA_COLOR = "r"
+    PHI_COLOR = "xkcd:green"
     PHASE_COLOR = "xkcd:pumpkin"
     ALPHA_DERIV_COLOR = "b"
-    PHASE_DERIV_COLOR = "xkcd:forrest green"
+    PHI_DERIV_COLOR = "xkcd:rust"
+    PHASE_DERIV_COLOR = "xkcd:teal"
+    DERIV_LINESTYLE = (0, (6, 1))
+    FUN_ZORDER = 3
+    DERIV_ZORDER = 2
 
-    axa.plot(
+    axalpha.plot(
         fluxes_norm,
         alpha,
         color=ALPHA_COLOR,
     )
-    axa_handle = twa.plot(
+    axalpha_handle = twalpha.plot(
         [],
         [],
         color=ALPHA_COLOR,
         label=rf"$\alpha_{{{sub}}}({flux_tex})$",
     )
-    twa_handle = twa.plot(
+    twalpha_handle = twalpha.plot(
         fluxes_norm,
         dalpha,
         color=ALPHA_DERIV_COLOR,
+        linestyle=DERIV_LINESTYLE,
         label=rf"$\partial\alpha_{{{sub}}}/\partial {flux_tex}$",
     )
+    axalpha.set_zorder(FUN_ZORDER)
+    twalpha.set_zorder(DERIV_ZORDER)
 
-    axa.yaxis.label.set_color(ALPHA_COLOR)
-    twa.yaxis.label.set_color(ALPHA_DERIV_COLOR)
-    twa.spines["left"].set_color(ALPHA_COLOR)
-    twa.spines["right"].set_color(ALPHA_DERIV_COLOR)
-    axa.tick_params("y", which="both", colors=ALPHA_COLOR)
-    twa.tick_params("y", which="both", colors=ALPHA_DERIV_COLOR)
+    axalpha.yaxis.label.set_color(ALPHA_COLOR)
+    twalpha.yaxis.label.set_color(ALPHA_DERIV_COLOR)
+    twalpha.spines["left"].set_color(ALPHA_COLOR)
+    twalpha.spines["right"].set_color(ALPHA_DERIV_COLOR)
+    axalpha.tick_params("y", which="both", colors=ALPHA_COLOR)
+    twalpha.tick_params("y", which="both", colors=ALPHA_DERIV_COLOR)
 
-    axp.plot(
+    axphi.plot(
+        fluxes_norm,
+        phi,
+        color=PHI_COLOR,
+    )
+    axphi_handle = twphi.plot(
+        [],
+        [],
+        color=PHI_COLOR,
+        label=rf"$\phi_{{{sub}}}({flux_tex})$",
+    )
+    twphi_handle = twphi.plot(
+        fluxes_norm,
+        dphi,
+        color=PHI_DERIV_COLOR,
+        linestyle=DERIV_LINESTYLE,
+        label=rf"$\partial\phi_{{{sub}}}/\partial {flux_tex}$",
+    )
+    axphi.set_zorder(FUN_ZORDER)
+    twphi.set_zorder(DERIV_ZORDER)
+
+    axphi.yaxis.label.set_color(PHI_COLOR)
+    twphi.yaxis.label.set_color(PHI_DERIV_COLOR)
+    twphi.spines["left"].set_color(PHI_COLOR)
+    twphi.spines["right"].set_color(PHI_DERIV_COLOR)
+    axphi.tick_params("y", which="both", colors=PHI_COLOR)
+    twphi.tick_params("y", which="both", colors=PHI_DERIV_COLOR)
+
+    axphase.plot(
         fluxes_norm,
         phase,
         color=PHASE_COLOR,
     )
-    axp_handle = twp.plot(
+    axphase_handle = twphase.plot(
         [],
         [],
         color=PHASE_COLOR,
-        label=rf"$\phi_{{{sub}}}({flux_tex})$",
+        label=rf"$\beta_{{{sub}}}({flux_tex})$",
     )
-    twp_handle = twp.plot(
+    twphase_handle = twphase.plot(
         fluxes_norm,
         dphase,
         color=PHASE_DERIV_COLOR,
-        label=rf"$\partial\phi_{{{sub}}}/\partial {flux_tex}$",
+        linestyle=DERIV_LINESTYLE,
+        label=rf"$\partial\beta_{{{sub}}}/\partial {flux_tex}$",
     )
+    axphase.set_zorder(FUN_ZORDER)
+    twphase.set_zorder(DERIV_ZORDER)
 
-    axp.yaxis.label.set_color(PHASE_COLOR)
-    twp.yaxis.label.set_color(PHASE_DERIV_COLOR)
-    twp.spines["left"].set_color(PHASE_COLOR)
-    twp.spines["right"].set_color(PHASE_DERIV_COLOR)
-    axp.tick_params("y", which="both", colors=PHASE_COLOR)
-    twp.tick_params("y", which="both", colors=PHASE_DERIV_COLOR)
+    axphase.yaxis.label.set_color(PHASE_COLOR)
+    twphase.yaxis.label.set_color(PHASE_DERIV_COLOR)
+    twphase.spines["left"].set_color(PHASE_COLOR)
+    twphase.spines["right"].set_color(PHASE_DERIV_COLOR)
+    axphase.tick_params("y", which="both", colors=PHASE_COLOR)
+    twphase.tick_params("y", which="both", colors=PHASE_DERIV_COLOR)
 
     if data and mode.machine_type == "Numerical":
-        if mode.psit_state == "Good":
-            flux_data = getattr(mode, "psit_array")
+        if isinstance(mode, ArrayFluteMode):
+            flux_data = mode.flux_array
         else:
-            flux_data = getattr(mode, "psip_array")
+            if mode.psit_state == "Good":
+                flux_data = getattr(mode, "psit_array")
+            else:
+                flux_data = getattr(mode, "psip_array")
 
-        alpha_data = getattr(mode, "alpha_array")
-        phase_data = getattr(mode, "phase_array")
         flux_data_norm = flux_data / flux_data[-1]
 
         DATA_COLOR = "k"
@@ -869,56 +918,98 @@ def plot_mode(
         DATA_LABEL = r"$data\ points$"
         DATA_ZORDER = 10
 
-        axa_data_handle = axa.plot(
-            flux_data_norm,
-            alpha_data,
-            linewidth=0,
-            marker=DATA_MARKER,
-            c=DATA_COLOR,
-            markersize=DATA_SIZE,
-            label=DATA_LABEL,
-            zorder=DATA_ZORDER,
-        )
-        axp_data_handle = axp.plot(
-            flux_data_norm,
-            phase_data,
-            marker=DATA_MARKER,
-            linewidth=0,
-            c=DATA_COLOR,
-            markersize=DATA_SIZE,
-            label=DATA_LABEL,
-            zorder=DATA_ZORDER,
-        )
+        try:
+            axalpha_data_handle = axalpha.plot(
+                flux_data_norm,
+                getattr(mode, "alpha_array"),
+                linewidth=0,
+                marker=DATA_MARKER,
+                c=DATA_COLOR,
+                markersize=DATA_SIZE,
+                label=DATA_LABEL,
+                zorder=DATA_ZORDER,
+            )
+        except:
+            axalpha_data_handle = []
+        try:
+            axphi_data_handle = axphi.plot(
+                flux_data_norm,
+                getattr(mode, "phi_array"),
+                linewidth=0,
+                marker=DATA_MARKER,
+                c=DATA_COLOR,
+                markersize=DATA_SIZE,
+                label=DATA_LABEL,
+                zorder=DATA_ZORDER,
+            )
+        except:
+            axphi_data_handle = []
+        try:
+            axphase_data_handle = axphase.plot(
+                flux_data_norm,
+                getattr(mode, "phase_array"),
+                marker=DATA_MARKER,
+                linewidth=0,
+                c=DATA_COLOR,
+                markersize=DATA_SIZE,
+                label=DATA_LABEL,
+                zorder=DATA_ZORDER,
+            )
+        except:
+            axphase_data_handle = []
     else:
-        axa_data_handle = []
-        axp_data_handle = []
+        axalpha_data_handle = []
+        axphi_data_handle = []
+        axphase_data_handle = []
 
-    MARGINS = (0, 0.01)
+    MARGINS = (0.01, 0.04)
 
-    axa.grid()
-    axp.grid()
+    axalpha.grid()
+    axphi.grid()
+    axphase.grid()
 
-    axa.margins(*MARGINS)
-    twa.margins(*MARGINS)
-    axp.margins(*MARGINS)
-    twp.margins(*MARGINS)
+    axalpha.margins(*MARGINS)
+    twalpha.margins(*MARGINS)
+    axphi.margins(*MARGINS)
+    twphi.margins(*MARGINS)
+    axphase.margins(*MARGINS)
+    twphase.margins(*MARGINS)
 
-    axa.axhline(0, c="k", linestyle="--", linewidth=1, zorder=3)
-    twp.axhline(0, c="k", linestyle="--", linewidth=1, zorder=3)
-    twa.set_ybound(upper=0.1)
+    axalpha.set_ylabel(rf"$\alpha_{{{sub}}}({flux_tex})$")
+    twalpha.set_ylabel(rf"$\partial\alpha_{{{sub}}}/\partial {flux_tex}$")
+    axphi.set_ylabel(rf"$\phi_{{{sub}}}({flux_tex})$")
+    twphi.set_ylabel(rf"$\partial\phi_{{{sub}}}/\partial {flux_tex}$")
+    axphase.set_ylabel(rf"$\beta_{{{sub}}}({flux_tex})$")
+    twphase.set_ylabel(rf"$\partial\beta_{{{sub}}}/\partial {flux_tex}$")
 
-    axa.set_ylabel(rf"$\alpha_{{{sub}}}({flux_tex})$")
-    twa.set_ylabel(rf"$\partial\alpha_{{{sub}}}/\partial {flux_tex}$")
-    axp.set_ylabel(rf"$\phi_{{{sub}}}({flux_tex})$")
-    twp.set_ylabel(rf"$\partial\phi_{{{sub}}}/\partial {flux_tex}$")
+    axphase.set_xlabel(rf"${flux_tex}/{flux_last_tex}$")
 
-    axp.set_xlabel(rf"${flux_tex}/{flux_last_tex}$")
+    hline_kw = dict(linestyle="--", alpha=0.8, zorder=-1)
+    axalpha.axhline(0, c=ALPHA_COLOR, **hline_kw)  # pyright: ignore
+    axphi.axhline(0, c=PHI_COLOR, **hline_kw)  # pyright: ignore
+    axphase.axhline(0, c=PHASE_COLOR, **hline_kw)  # pyright: ignore
 
     # Bring legend to front
-    axa.legend(handles=axa_handle + twa_handle + axa_data_handle)
-    axp.legend(handles=axp_handle + twp_handle + axp_data_handle)
-    twa.legend_ = axa.get_legend()
-    twp.legend_ = axp.get_legend()
+    axalpha.legend(
+        handles=axalpha_handle + twalpha_handle + axalpha_data_handle,
+        fontsize=8,
+        loc="center",
+        bbox_to_anchor=(1.35, 0.5),
+    )
+    axphi.legend(
+        handles=axphi_handle + twphi_handle + axphi_data_handle,
+        fontsize=8,
+        loc="center",
+        bbox_to_anchor=(1.35, 0.5),
+    )
+    axphase.legend(
+        handles=axphase_handle + twphase_handle + axphase_data_handle,
+        fontsize=8,
+        loc="center",
+        bbox_to_anchor=(1.35, 0.5),
+    )
+    twalpha.legend_ = axalpha.get_legend()
+    twphase.legend_ = axphase.get_legend()
 
     if show:
         plt.show()
@@ -1096,7 +1187,6 @@ def _resolve_magnetic_flux_kind(
             if obj.psit_state == "Good":
                 return "Toroidal"
             elif obj.psip_state == "Good":
-                print('psit_state = "Bad", using poloidal flux')
                 return "Poloidal"
             else:
                 assert False, "unreachable"
@@ -1104,7 +1194,6 @@ def _resolve_magnetic_flux_kind(
             if obj.psip_state == "Good":
                 return "Poloidal"
             elif obj.psit_state == "Good":
-                print('psip_state = "Bad", using toroidal flux')
                 return "Toroidal"
             else:
                 assert False, "unreachable"

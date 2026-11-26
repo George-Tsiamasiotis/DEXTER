@@ -43,16 +43,17 @@ def test_plot_efield_both_fluxes(lar_machine: dex.Machine):
 
 def test_plot_mode_analytical():
     lcfs = dex.MagneticFlux.Toroidal(0.03)
-    flute_mode = dex.FluteMode(1e-5, lcfs, 5, 2, 0)
+    flute_mode = dex.StaticFluteMode(1e-5, lcfs, m=5, n=2)
     dex.plot_mode(flute_mode, points=50, show=False)
 
     lcfs = dex.MagneticFlux.Poloidal(0.03)
-    flute_mode = dex.FluteMode(1e-5, lcfs, 5, 2, 0)
+    flute_mode = dex.StaticFluteMode(1e-5, lcfs, m=5, n=2)
     dex.plot_mode(flute_mode, points=50, data=True, show=False)
 
 
-def test_plot_mode_numerical(nc_flute_mode: dex.NcFluteMode):
+def test_plot_mode_nc(nc_flute_mode: dex.NcFluteMode):
     dex.plot_mode(nc_flute_mode, points=50, show=False)
+    dex.plot_mode(nc_flute_mode, points=50, data=True, show=False)
 
 
 def test_plot_particle_analytical(lar_machine: dex.Machine):

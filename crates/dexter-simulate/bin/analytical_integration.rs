@@ -1,7 +1,7 @@
 //! Integration of a particle for a long time, useful for profiling.
 
 use dexter_machine::{
-    FluteMode, LarBfield, LarCurrent, MachineBuilder, ParabolicQfactor, Perturbation,
+    LarBfield, LarCurrent, MachineBuilder, ParabolicQfactor, Perturbation, StaticFluteMode,
 };
 use dexter_simulate::{
     InitialConditions, IntegrationStatus, MagneticFlux, Particle, SolverParams, SteppingMethod,
@@ -13,8 +13,8 @@ fn main() {
     let current = LarCurrent;
     let bfield = LarBfield;
     let perturbation = Perturbation::new(vec![
-        Box::new(FluteMode::new(1e-3, lcfs, 1, 2, 0.0)),
-        Box::new(FluteMode::new(1e-3, lcfs, 1, 4, 0.0)),
+        Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 2, 0.0)),
+        Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 4, 0.0)),
     ]);
     let machine = MachineBuilder::new(&qfactor, &current, &bfield)
         .with_perturbation(&perturbation)

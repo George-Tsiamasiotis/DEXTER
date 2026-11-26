@@ -7,10 +7,14 @@ from semver import Version
 
 def test_lar():
     bfield = dex.LarBfield()
+    assert bfield.is_good_flux("Toroidal")
+    assert not bfield.is_good_flux("Poloidal")
     _test_bfield_base(bfield)
 
 
 def test_nc(nc_bfield: dex.NcBfield):
+    assert nc_bfield.is_good_flux("Toroidal")
+    assert nc_bfield.is_good_flux("Poloidal")
     _test_bfield_base(nc_bfield)
     assert isinstance(nc_bfield.path, str)
     assert isinstance(nc_bfield.netcdf_version, Version)

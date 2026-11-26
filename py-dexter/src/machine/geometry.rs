@@ -4,7 +4,8 @@ use std::sync::Arc;
 
 use ndarray::Array1;
 use numpy::{IntoPyArray, PyArray1, PyArray2};
-use pyo3::{prelude::*, types::PyType};
+use pyo3::prelude::*;
+use pyo3::types::PyType;
 
 use crate::*;
 use dexter::dexter_machine::*;
@@ -105,6 +106,11 @@ impl PyGeometry {
     #[getter]
     pub fn psip_state(&self) -> String {
         format!("{:?}", self.inner().psip_state())
+    }
+
+    pub fn is_good_flux(&self, kind: String) -> PyResult<bool> {
+        let kind = resolve_magnetic_flux_kind(kind)?;
+        Ok(self.inner().is_good_flux(kind))
     }
 }
 
@@ -278,9 +284,6 @@ impl PyGeometry {
 }
 
 // ===============================================================================================
-
-wrapper_debug_export!(PyLarGeometry);
-wrapper_debug_export!(PyNcGeometry);
 
 #[pymethods]
 impl PyGeometry {

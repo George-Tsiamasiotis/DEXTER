@@ -77,8 +77,8 @@ def lar_machine_perturbed() -> dex.Machine:
         bfield=dex.LarBfield(),
         perturbation=dex.Perturbation(
             [
-                dex.FluteMode(1e-4, LCFS, 3, 1, 0),
-                dex.FluteMode(1e-4, LCFS, 3, 2, 0),
+                dex.StaticFluteMode(1e-4, LCFS, m=3, n=1),
+                dex.StaticFluteMode(1e-4, LCFS, m=3, n=2),
             ]
         ),
     )
