@@ -30,8 +30,13 @@ impl PyPerturbation {
         Ok(PyPerturbation(Arc::new(perturbation)))
     }
 
+    #[getter]
+    pub fn kind(&self) -> String {
+        format!("{:?}", self.0.kind())
+    }
+
     pub fn __len__(&self) -> usize {
-        self.0.count()
+        self.0.len()
     }
 }
 

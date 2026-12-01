@@ -5,15 +5,35 @@ use crate::{DynMode, EvalError, MagneticFlux, ModeCache};
 /// Reference to a vector of [`DynMode`] objects.
 pub type DynModes = Vec<DynMode>;
 
+/// The kind of the perturbation, depending on the number and kind of the comprising modes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PerturbationKind {
+    /// Zero perturbation.
+    Zero,
+    /// Single, time-independent mode (ω=0).
+    SingleTimeIndependent,
+    /// Single, time-dependent mode.
+    SingleTimeDependent,
+    /// More than one modes.
+    Many,
+}
+
 /// A sum of an arbitrary number of [`Modes`](crate::Mode).
 ///
-/// It has the general form `Σ{ Φ(n,m)(ψ, θ, ζ, t)}`, where `Φ(n,m)` the different modes.
+/// It has the general form `Σ{α(n,m)(ψ, θ, ζ, t)}`, where `α(n,m)` the different modes.
+///
+/// The time-dependent modes are accompanied by an induced electric potential `Σ{φ(n,m)(ψ, θ, ζ, t)}`.
 ///
 /// Evaluation methods return the sum of the every corresponding evaluation method in each mode.
 ///
 /// The modes are stored in the same order as passed on [`Perturbation::new`].
 #[non_exhaustive]
-pub struct Perturbation(DynModes);
+pub struct Perturbation {
+    /// Vector containing the [`Mode`] objects.
+    modes: DynModes,
+    /// The kind of perturbation.
+    kind: PerturbationKind,
+}
 
 impl Perturbation {
     /// Returns a Perturbation without any modes, corresponding to an unperturbed state.
@@ -26,7 +46,10 @@ impl Perturbation {
     /// ```
     #[must_use]
     pub const fn zero() -> Self {
-        Self(vec![])
+        Self {
+            modes: vec![],
+            kind: PerturbationKind::Zero,
+        }
     }
 }
 
@@ -63,13 +86,50 @@ impl Perturbation {
     /// ```
     #[must_use]
     pub fn new(modes: Vec<DynMode>) -> Self {
-        Self(modes)
+        use PerturbationKind::*;
+        let kind = match modes.len() {
+            0 => Zero,
+            1 if modes[0].omega() == 0.0 => SingleTimeIndependent,
+            1 => SingleTimeDependent,
+            _ => Many,
+        };
+        Self { modes, kind }
     }
 
     /// Returns the number of the contained modes.
     #[must_use]
-    pub fn count(&self) -> usize {
-        self.0.len()
+    pub fn len(&self) -> usize {
+        self.modes.len()
+    }
+
+    #[must_use]
+    /// Returns true if the perturbation is zero.
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
+    /// If the perturbation is comprised of a single mode, it is returned wrapped in [`Some`].
+    #[must_use]
+    pub fn single(&self) -> Option<&DynMode> {
+        use PerturbationKind::*;
+        match self.kind {
+            SingleTimeIndependent | SingleTimeDependent => self.modes.first(), // is some
+            _ => None,
+        }
+    }
+
+    /// Returns a reference to the contained modes.
+    ///
+    /// The modes are stored in the same order as passed on [`Perturbation::new`].
+    #[must_use]
+    pub fn modes(&self) -> &[DynMode] {
+        &self.modes
+    }
+
+    /// Returns the `kind` of the perturbation.
+    #[must_use]
+    pub fn kind(&self) -> PerturbationKind {
+        self.kind
     }
 
     /// Generates a [`Vec`] of the corresponding caching objects.
@@ -86,7 +146,7 @@ impl Perturbation {
     ///     Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 3, 0.0)),
     /// ]);
     /// let mut caches: Box<[ModeCache]> = perturbation.generate_caches();
-    /// assert_eq!(perturbation.count(), caches.len());
+    /// assert_eq!(perturbation.len(), caches.len());
     ///
     /// let psit = MagneticFlux::Toroidal(0.01);
     /// let p_of_psit = perturbation.eval_as(psit, 3.14, 3.14, 0.0, &mut caches)?;
@@ -94,7 +154,7 @@ impl Perturbation {
     /// ```
     #[must_use]
     pub fn generate_caches(&self) -> Box<[ModeCache]> {
-        vec![ModeCache::default(); self.count()].into_boxed_slice()
+        vec![ModeCache::default(); self.len()].into_boxed_slice()
     }
 }
 
@@ -128,7 +188,7 @@ impl Perturbation {
         t: f64,
         caches: &mut [ModeCache],
     ) -> Result<f64, EvalError> {
-        self.0
+        self.modes
             .iter()
             .enumerate()
             .try_fold(0.0, |accumulator, tuple| {
@@ -166,7 +226,7 @@ impl Perturbation {
         t: f64,
         caches: &mut [ModeCache],
     ) -> Result<f64, EvalError> {
-        self.0
+        self.modes
             .iter()
             .enumerate()
             .try_fold(0.0, |accumulator, tuple| {
@@ -204,7 +264,7 @@ impl Perturbation {
         t: f64,
         caches: &mut [ModeCache],
     ) -> Result<f64, EvalError> {
-        self.0
+        self.modes
             .iter()
             .enumerate()
             .try_fold(0.0, |accumulator, tuple| {
@@ -242,7 +302,7 @@ impl Perturbation {
         t: f64,
         caches: &mut [ModeCache],
     ) -> Result<f64, EvalError> {
-        self.0
+        self.modes
             .iter()
             .enumerate()
             .try_fold(0.0, |accumulator, tuple| {
@@ -280,7 +340,7 @@ impl Perturbation {
         t: f64,
         caches: &mut [ModeCache],
     ) -> Result<f64, EvalError> {
-        self.0
+        self.modes
             .iter()
             .enumerate()
             .try_fold(0.0, |accumulator, tuple| {
@@ -319,7 +379,7 @@ impl Perturbation {
         t: f64,
         caches: &mut [ModeCache],
     ) -> Result<f64, EvalError> {
-        self.0
+        self.modes
             .iter()
             .enumerate()
             .try_fold(0.0, |accumulator, tuple| {
@@ -358,7 +418,7 @@ impl Perturbation {
         t: f64,
         caches: &mut [ModeCache],
     ) -> Result<f64, EvalError> {
-        self.0
+        self.modes
             .iter()
             .enumerate()
             .try_fold(0.0, |accumulator, tuple| {
@@ -397,7 +457,7 @@ impl Perturbation {
         t: f64,
         caches: &mut [ModeCache],
     ) -> Result<f64, EvalError> {
-        self.0
+        self.modes
             .iter()
             .enumerate()
             .try_fold(0.0, |accumulator, tuple| {
@@ -436,7 +496,7 @@ impl Perturbation {
         t: f64,
         caches: &mut [ModeCache],
     ) -> Result<f64, EvalError> {
-        self.0
+        self.modes
             .iter()
             .enumerate()
             .try_fold(0.0, |accumulator, tuple| {
@@ -475,7 +535,7 @@ impl Perturbation {
         t: f64,
         caches: &mut [ModeCache],
     ) -> Result<f64, EvalError> {
-        self.0
+        self.modes
             .iter()
             .enumerate()
             .try_fold(0.0, |accumulator, tuple| {
@@ -494,14 +554,15 @@ where
     type Output = DynMode;
 
     fn index(&self, index: Idx) -> &Self::Output {
-        &self.0[index]
+        &self.modes[index]
     }
 }
 
 impl std::fmt::Debug for Perturbation {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Perturbation")
-            .field("number of modes", &self.0.len())
+            .field("type", &self.kind)
+            .field("number of modes", &self.len())
             .finish()
     }
 }
@@ -509,6 +570,8 @@ impl std::fmt::Debug for Perturbation {
 #[cfg(test)]
 mod perturbation_evals {
     use approx::assert_relative_eq;
+    use dexter_common::Interpolation1dType::Cubic;
+    use ndarray::Array1;
     use std::path::PathBuf;
 
     use crate::MagneticFlux::Toroidal;
@@ -516,6 +579,11 @@ mod perturbation_evals {
     use crate::*;
 
     use super::*;
+
+    const LCFS: MagneticFlux = Toroidal(0.45);
+    const QFACTOR: UnityQfactor = UnityQfactor::new(LCFS);
+    const CURRENT: LarCurrent = LarCurrent;
+    const BFIELD: LarBfield = LarBfield;
 
     #[rustfmt::skip]
     fn _test_time_independent_terms(per: &Perturbation, flux: MagneticFlux) {
@@ -530,28 +598,34 @@ mod perturbation_evals {
 
     fn create_flute_mode_perturbation() -> Perturbation {
         let lcfs = Toroidal(0.45);
-        Perturbation::new(vec![
+        let per = Perturbation::new(vec![
             Box::new(StaticFluteMode::new(1.0, lcfs, 2, 3, 4.0)),
             Box::new(StaticFluteMode::new(5.0, lcfs, 6, 7, 8.0)),
             Box::new(StaticFluteMode::new(9.0, lcfs, 1, 2, 3.0)),
-        ])
+        ]);
+        assert_eq!(per.kind, PerturbationKind::Many);
+        per
     }
 
     #[rustfmt::skip]
     fn create_nc_flute_mode_perturbation() -> Perturbation {
         let path = PathBuf::from(TEST_NETCDF_PATH);
-        let typ = Interpolation1dType::Cubic;
-        Perturbation::new(vec![
-            Box::new(NcFluteModeBuilder::new(&path, typ, 2, 1).build().unwrap()),
-            Box::new(NcFluteModeBuilder::new(&path, typ, 2, 1).build().unwrap()),
-            Box::new(NcFluteModeBuilder::new(&path, typ, 2, 1).build().unwrap()),
-        ])
+        let per = Perturbation::new(vec![
+            Box::new(NcFluteModeBuilder::new(&path, Cubic, 2, 1).build().unwrap()),
+            Box::new(NcFluteModeBuilder::new(&path, Cubic, 2, 1).build().unwrap()),
+            Box::new(NcFluteModeBuilder::new(&path, Cubic, 2, 1).build().unwrap()),
+        ]);
+        assert_eq!(per.kind(), PerturbationKind::Many);
+        per
     }
 
     #[test]
     fn empty_perturbation() {
         let per = Perturbation::zero();
         let c = &mut per.generate_caches();
+        assert_eq!(per.kind(), PerturbationKind::Zero);
+        assert_eq!(per.len(), 0);
+        assert!(per.is_empty());
         let (p, t) = (Toroidal(0.01), 0.0); // Not used
         assert_eq!(per.eval_as(p, 10.0, 20.0, t, c).unwrap(), 0.0);
         assert_eq!(per.eval_das_dflux(p, 10.0, 20.0, t, c).unwrap(), 0.0);
@@ -559,6 +633,27 @@ mod perturbation_evals {
         assert_eq!(per.eval_das_dzeta(p, 10.0, 20.0, t, c).unwrap(), 0.0);
         assert_eq!(per.eval_das_dt(p, 10.0, 20.0, t, c).unwrap(), 0.0);
         _test_time_independent_terms(&per, p);
+    }
+
+    #[test]
+    fn single_time_independent_mode() {
+        let lcfs = Toroidal(0.45);
+        let per = Perturbation::new(vec![Box::new(StaticFluteMode::new(1.0, lcfs, 2, 3, 4.0))]);
+        assert_eq!(per.kind, PerturbationKind::SingleTimeIndependent);
+    }
+
+    #[test]
+    fn single_time_dependent_mode() {
+        let machine = MachineBuilder::new(&QFACTOR, &CURRENT, &BFIELD).build();
+        let num = 10;
+        let psits = Array1::linspace(0.0, LCFS.value(), num);
+        let flux_array = MagneticFluxArray::Toroidal(psits.clone());
+        let (m, n, omega) = (3, 2, 1e-3);
+        let mode = ArrayFluteModeBuilder::new(&flux_array, Cubic, m, n, omega)
+            .build(machine)
+            .unwrap();
+        let per = Perturbation::new(vec![Box::new(mode)]);
+        assert_eq!(per.kind, PerturbationKind::SingleTimeDependent);
     }
 
     #[test]

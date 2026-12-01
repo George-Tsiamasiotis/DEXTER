@@ -1,5 +1,7 @@
 //! Definitions of `Machine` and `MachineBuilder`.
 
+use std::ops::Deref;
+
 use crate::{Bfield, Current, Efield, Geometry, Perturbation, Qfactor};
 use crate::{FluxCoordinateState, MagneticFlux, MagneticFluxKind, NoEfield};
 
@@ -248,7 +250,7 @@ impl<'obj> Machine<'obj> {
 
         // `false` if even one harmonic state is `Bad`
         let mut pertubration_ok = true;
-        for index in 0..self.perturbation.count() {
+        for index in 0..self.perturbation.len() {
             if self.perturbation[index].psit_state() != Good {
                 pertubration_ok = false;
                 break;
@@ -278,7 +280,7 @@ impl<'obj> Machine<'obj> {
 
         // `false` if even one harmonic state is `Bad`
         let mut pertubration_ok = true;
-        for index in 0..self.perturbation.count() {
+        for index in 0..self.perturbation.len() {
             if self.perturbation[index].psip_state() != Good {
                 pertubration_ok = false;
                 break;
@@ -392,6 +394,71 @@ impl<'obj> Machine<'obj> {
     }
 }
 
+/// Like [`Machine`], but owns the machine objects.
+///
+/// This type is mostly intended to be used as a 'fixture' for tests to avoid boilerplate.
+#[derive(Debug)]
+#[expect(missing_docs, reason = "self-explanatory utility type")]
+pub struct OwnedMachine {
+    pub geometry: Option<Box<dyn Geometry>>,
+    pub qfactor: Box<dyn Qfactor>,
+    pub current: Box<dyn Current>,
+    pub bfield: Box<dyn Bfield>,
+    pub efield: Box<dyn Efield>,
+    pub perturbation: Box<Perturbation>,
+}
+
+impl OwnedMachine {
+    /// Creates a [`Machine`] by creating references to self's fields.
+    #[must_use]
+    pub fn as_ref(&self) -> Machine<'_> {
+        Machine {
+            geometry: self.geometry(),
+            qfactor: self.qfactor(),
+            current: self.current(),
+            bfield: self.bfield(),
+            efield: self.efield(),
+            perturbation: self.perturbation(),
+        }
+    }
+
+    /// Returns a reference to the owned [`Geometry`] object.
+    #[must_use]
+    pub fn geometry(&self) -> Option<&dyn Geometry> {
+        self.geometry.as_deref()
+    }
+
+    /// Returns a reference to the owned [`Qfactor`] object.
+    #[must_use]
+    pub fn qfactor(&self) -> &dyn Qfactor {
+        self.qfactor.deref()
+    }
+
+    /// Returns a reference to the owned [`Current`] object.
+    #[must_use]
+    pub fn current(&self) -> &dyn Current {
+        self.current.deref()
+    }
+
+    /// Returns a reference to the owned [`Bfield`] object.
+    #[must_use]
+    pub fn bfield(&self) -> &dyn Bfield {
+        self.bfield.deref()
+    }
+
+    /// Returns a reference to the owned [`Efield`] object.
+    #[must_use]
+    pub fn efield(&self) -> &dyn Efield {
+        self.efield.deref()
+    }
+
+    /// Returns a reference to the owned [`Perturbation`] object.
+    #[must_use]
+    pub fn perturbation(&self) -> &Perturbation {
+        self.perturbation.deref()
+    }
+}
+
 #[cfg(test)]
 mod test {
     use crate::*;
@@ -411,6 +478,42 @@ mod test {
             .with_efield(&efield)
             .with_perturbation(&perturbation)
             .build();
+
+        let _: Option<&dyn Geometry> = machine.geometry();
+        let _: &dyn Qfactor = machine.qfactor();
+        let _: &dyn Current = machine.current();
+        let _: &dyn Bfield = machine.bfield();
+        let _: &dyn Efield = machine.efield();
+        let _: &Perturbation = machine.perturbation();
+    }
+
+    #[test]
+    fn owned_machine_init() {
+        let geometry = LarGeometry::new(2.5, 1.75, 0.5);
+        let lcfs = geometry.psit_last();
+        let qfactor = UnityQfactor::new(MagneticFlux::Toroidal(0.1));
+        let current = LarCurrent;
+        let bfield = LarBfield;
+        let efield = GaussianEfield::new(5e-4, lcfs * 0.9, 0.02 * lcfs.value());
+        let perturbation = Perturbation::zero();
+
+        let owned_machine = OwnedMachine {
+            geometry: Some(Box::new(geometry)),
+            qfactor: Box::new(qfactor),
+            current: Box::new(current),
+            bfield: Box::new(bfield),
+            efield: Box::new(efield),
+            perturbation: Box::new(perturbation),
+        };
+
+        let _: Option<&dyn Geometry> = owned_machine.geometry();
+        let _: &dyn Qfactor = owned_machine.qfactor();
+        let _: &dyn Current = owned_machine.current();
+        let _: &dyn Bfield = owned_machine.bfield();
+        let _: &dyn Efield = owned_machine.efield();
+        let _: &Perturbation = owned_machine.perturbation();
+
+        let machine = owned_machine.as_ref();
 
         let _: Option<&dyn Geometry> = machine.geometry();
         let _: &dyn Qfactor = machine.qfactor();

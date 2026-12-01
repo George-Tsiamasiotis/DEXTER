@@ -157,6 +157,24 @@ Interpolation over the `phase_array`.
 Use a custom value for $\phi = const$.
 """
 
+PerturbationKind: TypeAlias = Literal[
+    "Zero", "SingleTimeIndependent", "SingleTimeDependent", "Many"
+]
+r"""The kind of the perturbation, depending on the number and kind of the comprising modes.
+
+# Zero
+Zero perturbation.
+
+# SingleTimeIndependent
+Single, time-independent mode ($\omega=0$).
+
+# SingleTimeDependent
+Single, time-dependent mode.
+
+# Many
+More than one modes.
+"""
+
 # =================== COMSpace
 
 EnergyPzetaPosition = Literal[

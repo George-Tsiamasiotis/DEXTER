@@ -95,7 +95,7 @@ pub mod extract;
 
 pub use flux::{MagneticFlux, MagneticFluxKind};
 pub use flux_array::MagneticFluxArray;
-pub use machine::{Machine, MachineBuilder};
+pub use machine::{Machine, MachineBuilder, OwnedMachine};
 
 pub use error::{EvalError, MachineError, NcError};
 
@@ -131,7 +131,7 @@ pub use objects::modes::StaticFluteMode;
 pub use objects::modes::{ArrayFluteMode, ArrayFluteModeBuilder};
 pub use objects::modes::{NcFluteMode, NcFluteModeBuilder, PhaseMethod};
 
-pub use objects::perturbation::{DynModes, Perturbation};
+pub use objects::perturbation::{DynModes, Perturbation, PerturbationKind};
 
 // ============== Configuration constants
 

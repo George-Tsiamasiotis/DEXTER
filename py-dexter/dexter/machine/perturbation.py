@@ -2,12 +2,13 @@
 
 from collections.abc import Collection
 from typing import TypeAlias
+from functools import cached_property
 
 from .modes import ArrayFluteMode, StaticFluteMode, NcFluteMode
 from .base import _flux_eval_wrap4d
 from dexter._utils import _ReprStrImpl
 from dexter._core import _PyPerturbation
-from dexter.types import Array, ArrayLike
+from dexter.types import Array, ArrayLike, PerturbationKind
 
 ModeObject: TypeAlias = (
     StaticFluteMode | ArrayFluteMode | NcFluteMode
@@ -37,6 +38,11 @@ class Perturbation(_ReprStrImpl):
     ... )
 
     ```
+
+    Attributes
+    ----------
+    kind
+        The kind of the perturbation, depending on the number and kind of the comprising modes.
 
     Example
     -------
@@ -90,6 +96,10 @@ class Perturbation(_ReprStrImpl):
         self._eval_dphis_dtheta = _flux_eval_wrap4d(self._r.eval_dphis_dtheta)
         self._eval_dphis_dzeta = _flux_eval_wrap4d(self._r.eval_dphis_dzeta)
         self._eval_dphis_dt = _flux_eval_wrap4d(self._r.eval_dphis_dt)
+
+    @cached_property
+    def kind(self) -> PerturbationKind:
+        return self._r.kind
 
     def eval_as(
         self,
