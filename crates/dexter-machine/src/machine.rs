@@ -248,7 +248,7 @@ impl<'obj> Machine<'obj> {
 
         // `false` if even one harmonic state is `Bad`
         let mut pertubration_ok = true;
-        for index in 0..self.perturbation.count() {
+        for index in 0..self.perturbation.len() {
             if self.perturbation[index].psit_state() != Good {
                 pertubration_ok = false;
                 break;
@@ -278,7 +278,7 @@ impl<'obj> Machine<'obj> {
 
         // `false` if even one harmonic state is `Bad`
         let mut pertubration_ok = true;
-        for index in 0..self.perturbation.count() {
+        for index in 0..self.perturbation.len() {
             if self.perturbation[index].psip_state() != Good {
                 pertubration_ok = false;
                 break;

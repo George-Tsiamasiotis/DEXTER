@@ -22,6 +22,9 @@ fn _test_potentials_of_time_dependent_perturbations(per: &Perturbation, flux: Ma
 #[rustfmt::skip]
 fn empty_perturbation() {
     let p = Perturbation::zero();
+    assert_eq!(p.kind(), PerturbationKind::Zero);
+    assert_eq!(p.len(), 0);
+    assert!(p.is_empty());
     let mut caches: Box<[ModeCache]>= p.generate_caches();
 
     let (psit, theta, zeta, t) = (MagneticFlux::Toroidal(0.01), 1.0, 2.0, 0.0);
@@ -41,7 +44,8 @@ fn cos_toroidal_lcfs_perturbation() {
         Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 2, 0.0)),
         Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 3, 0.0)),
     ]);
-    assert_eq!(per.count(), 3);
+    assert_eq!(per.kind(), PerturbationKind::Many);
+    assert_eq!(per.len(), 3);
 
     let mut c: Box<[ModeCache]>= per.generate_caches();
 
@@ -70,7 +74,8 @@ fn cos_poloidal_lcfs_perturbation() {
         Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 2, 0.0)),
         Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 3, 0.0)),
     ]);
-    assert_eq!(per.count(), 3);
+    assert_eq!(per.kind(), PerturbationKind::Many);
+    assert_eq!(per.len(), 3);
     let mut c: Box<[ModeCache]> = per.generate_caches();
 
 
@@ -100,7 +105,8 @@ fn nc_perturbation() {
     let m3 = NcFluteModeBuilder::new(&path, typ, 3, 2).build().unwrap();
 
     let per = dbg!(Perturbation::new(vec![Box::new(m1), Box::new(m2), Box::new(m3)]));
-    assert_eq!(per.count(), 3);
+    assert_eq!(per.kind(), PerturbationKind::Many);
+    assert_eq!(per.len(), 3);
 
     let mut caches: Box<[ModeCache]> = per.generate_caches();
 
@@ -123,7 +129,8 @@ fn mixed_perturbation() {
     let mode = StaticFluteMode::new(1e-3, lcfs, 1, 3, 0.0);
 
     let per = dbg!(Perturbation::new(vec![Box::new(nc_mode), Box::new(mode)]));
-    assert_eq!(per.count(), 2);
+    assert_eq!(per.kind(), PerturbationKind::Many);
+    assert_eq!(per.len(), 2);
 
     let mut caches: Box<[ModeCache]> = per.generate_caches();
 

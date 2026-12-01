@@ -11,6 +11,7 @@
 - Refactor `Mode` and `Perturbation` evaluation methods' names to include `m` and `phi`.
 - Refactor perturbation-related terms on a `PerturbationTerms` struct in `GCState`.
 - Split the electric potential on the integrable and perturbative components in `GCState`.
+- Rename `Perturbation::count` to `Perturbation::len`.
 
 ### Added
 
@@ -21,6 +22,8 @@
 - Add `is_good_flux` method for `MachineObject`.
 - Add `Mode::omega()` trait method.
 - Add `Machine::add_perturbation` method.
+- Add `PerturbationKind` enum.
+- Add `Perturbation::single` getter.
 
 ### Removed
 

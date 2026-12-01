@@ -6,6 +6,7 @@ LCFS = dex.MagneticFlux.Toroidal(0.05)
 
 def test_empty_perturbation():
     per = dex.Perturbation()
+    assert per.kind == "Zero"
     assert len(per) == 0
     per.__repr__()
     per.__str__()
@@ -17,16 +18,20 @@ def test_flute_perturbation():
     mode2 = dex.StaticFluteMode(2e-4, LCFS, m=4, n=3)
     mode3 = dex.StaticFluteMode(3e-4, LCFS, m=5, n=4)
     per = dex.Perturbation([mode1, mode2, mode3])
+    assert per.kind == "Many"
     assert len(per) == 3
     per.__repr__()
     per.__str__()
     _test_evals(per)
     per = dex.Perturbation(mode2)
+    assert per.kind == "SingleTimeIndependent"
+    assert len(per) == 1
     _test_evals(per)
 
 
 def test_nc_perturbation(nc_flute_mode: dex.NcFluteMode):
     per = dex.Perturbation([nc_flute_mode, nc_flute_mode])
+    assert per.kind == "Many"
     assert len(per) == 2
     per.__repr__()
     per.__str__()

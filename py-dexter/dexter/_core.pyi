@@ -23,6 +23,7 @@ from dexter.types import (
     Interpolation1dType,
     Interpolation2dType,
     OrbitType,
+    PerturbationKind,
     PhaseMethod,
     MachineType,
     CoordinateSet,
@@ -425,6 +426,8 @@ class _PyMode:  # Trait and all possible getters
     def __str__(self) -> str: ...
 
 class _PyPerturbation:
+    kind: PerturbationKind
+
     def __init__(self, modes: list[_PyMode]) -> None: ...
     # fmt: off
     def eval_as          (self, theta: float, zeta: float, t: float, psit: float, psip: float) -> float: ...
