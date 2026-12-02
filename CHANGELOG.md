@@ -24,6 +24,7 @@
 - Add `Machine::add_perturbation` method.
 - Add `PerturbationKind` enum.
 - Add `Perturbation::single` getter.
+- Add `OwnedMachine` helper type.
 
 ### Removed
 
