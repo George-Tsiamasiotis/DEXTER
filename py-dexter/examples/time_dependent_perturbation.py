@@ -54,7 +54,7 @@ particle.integrate(machine, (0, 1e20), solver_params=solver_params)
 print(particle)
 
 dex.plot_evolution(machine, particle, show=False)
-particle.plot_poloidal_drift(machine, show=False)
+dex.plot_poloidal_drift(machine, particle, show=False)
 
 # =================================
 

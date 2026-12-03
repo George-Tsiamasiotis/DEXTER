@@ -1,5 +1,6 @@
 //! Definition of a Particle's initial conditions in various coordinate sets.
 
+use approx::assert_relative_eq;
 use dexter_comspace::Point;
 use dexter_machine::{Machine, MagneticFluxKind};
 use rsl_interpolation::Accelerator;
@@ -147,13 +148,6 @@ impl InitialConditions {
         }
     }
 
-    /// Calls [`Self::finalize`] if `self.status != Finalized`.
-    pub(crate) fn ensure_finalized(&mut self, machine: Machine) {
-        if self.status != InitialConditionsStatus::Finalized {
-            self.finalize(machine);
-        }
-    }
-
     /// Evaluates all guiding center quantities and sets self's status.
     pub(crate) fn finalize(&mut self, machine: Machine) {
         use dexter_machine::EvalError::*;
@@ -222,6 +216,7 @@ impl InitialConditions {
 
         self.state.evaluate(machine, &mut caches)?;
         if let Some(true_pzeta0) = true_pzeta0 {
+            assert_relative_eq!(true_pzeta0, self.state.pzeta, epsilon = 1e-12);
             self.state.pzeta = true_pzeta0
         }
         Ok(())

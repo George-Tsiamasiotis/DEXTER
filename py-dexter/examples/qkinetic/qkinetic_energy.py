@@ -42,5 +42,5 @@ plane.bifurcation_analysis(pzeta_array)
 plane.add_particles(queue)
 
 queue.close(machine)
-queue.plot_qkinetic_energy(machine, show=False)
+dex.plot_qkinetic_energy(machine, queue, show=False)
 plane.show(xlim=(-1.1, 0.3), ylim=(0.6, 2.8), curves=False)

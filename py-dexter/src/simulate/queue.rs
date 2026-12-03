@@ -269,6 +269,7 @@ impl PyQueue {
 
     pub fn get_array<'py>(&self, py: Python<'py>, name: &str) -> Result<Bound<'py, PyArray1<f64>>> {
         let array = match name {
+            "theta_dot_array" => self.0.theta_dot_array(),
             "pzeta_array" => self.0.pzeta_array(),
             "energy_array" => self.0.energy_array(),
             "energy_rsd_array" => self.0.energy_rsd_array(),

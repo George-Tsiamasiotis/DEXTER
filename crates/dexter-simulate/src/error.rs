@@ -11,6 +11,10 @@ pub enum SimulationError {
     #[error("{0}")]
     MachineError(#[from] dexter_machine::MachineError),
 
+    /// From [`dexter_comspace::COMError`].
+    #[error("{0}")]
+    COMError(#[from] dexter_comspace::COMError),
+
     /// Queue initial conditions arrays must have a length of at least 1.
     #[error("Queue initial conditions arrays must have a length of at least 1")]
     QueueInitialConditionsEmptyInput,

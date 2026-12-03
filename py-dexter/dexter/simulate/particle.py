@@ -7,13 +7,10 @@ Many of the Particle's attributes are stored as properties as they must be pulle
 object to be up-to-date.
 """
 
-from typing import Any
-
 from dexter.machine.machine import Machine
 from dexter.comspace.gc_hamiltonian import CriticalPoint
 from dexter.simulate.initial import InitialConditions
 from dexter.simulate.params import SolverParams, IntersectParams
-import dexter.simulate.plot as plot
 
 from dexter.types import (
     Array1,
@@ -588,30 +585,3 @@ class Particle(_ReprStrImpl, _RustTypeWrapper):
     @property
     def energy_array(self) -> Array1:
         return self._r.get_array("energy_array")
-
-    def plot_evolution(self, machine: Machine, **kwargs: Any):
-        """Wrapper around [`dexter.plot_evolution`][dexter.plot_evolution].
-
-
-        Parameters
-        ----------
-        machine
-            The machine in which the particle was integrated. It is used to convert specific
-            quantities to SI units.
-        **kwargs
-            Extra arguments passed to [`dexter.plot_evolution`][dexter.plot_evolution].
-        """
-        plot.plot_evolution(machine, self, **kwargs)
-
-    def plot_poloidal_drift(self, machine: Machine, **kwargs: Any):
-        """Wrapper around [`dexter.plot_poloidal_drift`][dexter.plot_poloidal_drift].
-
-
-        Parameters
-        ----------
-        machine
-            The machine in which the particle was integrated.
-        **kwargs
-            Extra arguments passed to [`dexter.plot_poloidal_drift`][dexter.plot_poloidal_drift].
-        """
-        plot.plot_poloidal_drift(machine, self, **kwargs)

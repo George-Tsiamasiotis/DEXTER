@@ -344,7 +344,7 @@ dependencies = [
 
 [[package]]
 name = "dexter"
-version = "0.2.8-pre.4"
+version = "0.2.8-pre.5"
 dependencies = [
  "dexter-comspace",
  "dexter-machine",
@@ -353,15 +353,16 @@ dependencies = [
 
 [[package]]
 name = "dexter-common"
-version = "0.2.8-pre.4"
+version = "0.2.8-pre.5"
 dependencies = [
  "rsl-interpolation",
 ]
 
 [[package]]
 name = "dexter-comspace"
-version = "0.2.8-pre.4"
+version = "0.2.8-pre.5"
 dependencies = [
+ "approx",
  "contour",
  "dexter-machine",
  "embed-doc-image",
@@ -376,7 +377,7 @@ dependencies = [
 
 [[package]]
 name = "dexter-machine"
-version = "0.2.8-pre.4"
+version = "0.2.8-pre.5"
 dependencies = [
  "approx",
  "criterion",
@@ -391,7 +392,7 @@ dependencies = [
 
 [[package]]
 name = "dexter-simulate"
-version = "0.2.8-pre.4"
+version = "0.2.8-pre.5"
 dependencies = [
  "approx",
  "colored",
@@ -1155,7 +1156,7 @@ dependencies = [
 
 [[package]]
 name = "py-dexter"
-version = "0.2.8-pre.4"
+version = "0.2.8-pre.5"
 dependencies = [
  "dexter",
  "ndarray",

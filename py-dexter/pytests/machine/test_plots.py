@@ -65,9 +65,7 @@ def test_plot_particle_analytical(lar_machine: dex.Machine):
     assert particle.integration_status == "ClosedPeriods(1)"
     assert 100 < particle.steps_taken < 10_000
     dex.plot_evolution(lar_machine, particle, show=False)
-    particle.plot_evolution(lar_machine, downsample=True, show=False)
     dex.plot_poloidal_drift(lar_machine, particle, array_shape=(10, 10), show=False)
-    particle.plot_poloidal_drift(lar_machine, array_shape=(10, 10), show=False)
 
 
 def test_plot_particle_numerical(nc_machine: dex.Machine):
@@ -79,9 +77,7 @@ def test_plot_particle_numerical(nc_machine: dex.Machine):
     assert particle.integration_status == "ClosedPeriods(1)"
     assert 100 < particle.steps_taken < 10_000
     dex.plot_evolution(nc_machine, particle, show=False)
-    particle.plot_evolution(nc_machine, downsample=True, show=False)
     dex.plot_poloidal_drift(nc_machine, particle, array_shape=(10, 10), show=False)
-    particle.plot_poloidal_drift(nc_machine, array_shape=(10, 10), show=False)
 
 
 def test_plot_queue_analytical(lar_machine: dex.Machine):
@@ -106,16 +102,16 @@ def test_plot_queue_analytical(lar_machine: dex.Machine):
     )
     queue.intersect(lar_machine, intersect_params)
 
-    queue.plot_pzeta_poincare(lar_machine, intersect_params, initial=True)
-    queue.plot_rz_poincare(lar_machine, intersect_params, initial=True)
+    dex.plot_pzeta_poincare(lar_machine, queue, intersect_params, initial=True)
+    dex.plot_rz_poincare(lar_machine, queue, intersect_params, initial=True)
     dex.plot_poloidal_drift(lar_machine, queue, array_shape=(10, 10), show=False)
     dex.plot_poloidal_drift(
         lar_machine, queue, array_shape=(10, 10), colors="Orbit", show=False
     )
 
     queue.close(lar_machine)
-    queue.plot_qkinetic_energy(lar_machine)
-    queue.plot_qkinetic_pzeta(lar_machine)
+    dex.plot_qkinetic_energy(lar_machine, queue)
+    dex.plot_qkinetic_pzeta(lar_machine, queue)
 
 
 def test_plot_queue_numerical(nc_machine: dex.Machine):
@@ -140,13 +136,13 @@ def test_plot_queue_numerical(nc_machine: dex.Machine):
     )
     queue.intersect(nc_machine, intersect_params)
 
-    queue.plot_pzeta_poincare(nc_machine, intersect_params, initial=True)
-    queue.plot_rz_poincare(nc_machine, intersect_params, initial=True)
+    dex.plot_pzeta_poincare(nc_machine, queue, intersect_params, initial=True)
+    dex.plot_rz_poincare(nc_machine, queue, intersect_params, initial=True)
     dex.plot_poloidal_drift(nc_machine, queue, array_shape=(10, 10), show=False)
     dex.plot_poloidal_drift(
         nc_machine, queue, array_shape=(10, 10), colors="Orbit", show=False
     )
 
     queue.close(nc_machine)
-    queue.plot_qkinetic_energy(nc_machine)
-    queue.plot_qkinetic_pzeta(nc_machine)
+    dex.plot_qkinetic_energy(nc_machine, queue)
+    dex.plot_qkinetic_pzeta(nc_machine, queue)

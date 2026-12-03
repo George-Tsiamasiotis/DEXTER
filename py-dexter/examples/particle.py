@@ -24,7 +24,7 @@ particle.close(machine, 4)
 print(particle)
 
 dex.plot_evolution(machine, particle)
-particle.plot_poloidal_drift(machine)
+dex.plot_poloidal_drift(machine, particle)
 assert particle.orbit_type == "TrappedConfined"
 assert particle.integration_status == "ClosedPeriods(4)"
 
@@ -55,7 +55,7 @@ particle.integrate(machine, (0, 2e4))
 print(particle)
 
 dex.plot_evolution(machine, particle)
-particle.plot_poloidal_drift(machine)
+dex.plot_poloidal_drift(machine, particle)
 assert particle.integration_status == "Integrated"
 
 
@@ -86,5 +86,5 @@ particle.intersect(machine, intersect_params, solver_params)
 print(particle)
 
 dex.plot_evolution(machine, particle)
-particle.plot_poloidal_drift(machine)
+dex.plot_poloidal_drift(machine, particle)
 assert particle.integration_status == "Intersected"

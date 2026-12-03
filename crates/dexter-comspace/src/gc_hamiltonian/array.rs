@@ -2,12 +2,14 @@
 
 #![expect(clippy::min_ident_chars, reason = "Hamiltonian terms")]
 
+use approx::relative_eq;
 use ndarray::{Array1, Array2, ArrayRef1};
+use parabola::{Line, Parabola, Roots};
 use rsl_interpolation::Accelerator2d;
 use std::f64::consts::{SQRT_2, TAU};
 use std::mem::MaybeUninit;
 
-use dexter_machine::{Machine, MagneticFluxArray, MagneticFluxKind};
+use dexter_machine::{Machine, MagneticFluxArray, MagneticFluxKind, PerturbationKind};
 
 use crate::{COMError, GCHamiltonian};
 
@@ -219,6 +221,9 @@ impl GCHamiltonian {
     ///
     /// This method is useful for instantiating particles in *Boozer* coordinates with equal energy.
     ///
+    /// To calculate `ρ` on a line of the form `E=ωPζ/n + E'` in the presence of a single mode, see
+    /// [`GCHamiltonian::eval_rho_array_line`].
+    ///
     /// # Note
     ///
     /// The computed `ρ` values are always non-negative, as they are the result of a square root. To
@@ -278,6 +283,36 @@ impl GCHamiltonian {
         energy: f64,
         mu: f64,
     ) -> Result<Array1<f64>, COMError> {
+        let mut integrable_machine = machine;
+        integrable_machine.remove_perturbation();
+        let unused = Array1::<f64>::from_elem(theta_array.len(), f64::NAN);
+        Self::eval_rho_array_perturbed(
+            integrable_machine,
+            theta_array,
+            flux_array,
+            &unused,
+            &unused,
+            energy,
+            mu,
+        )
+    }
+
+    /// Like [`Self::eval_rho_array`], but takes the perturbation into account.
+    ///
+    /// Only the induced electric potential enters the calculations.
+    ///
+    /// # Errors
+    ///
+    /// See [`Self::eval_rho_array`].
+    pub fn eval_rho_array_perturbed(
+        machine: Machine,
+        theta_array: &ArrayRef1<f64>,
+        flux_array: &MagneticFluxArray,
+        zeta_array: &ArrayRef1<f64>,
+        t_array: &ArrayRef1<f64>,
+        energy: f64,
+        mu: f64,
+    ) -> Result<Array1<f64>, COMError> {
         if !machine.is_good_flux(flux_array.kind()) {
             return Err(COMError::BadFluxCoordinate);
         }
@@ -286,24 +321,196 @@ impl GCHamiltonian {
         }
 
         let acc = &mut Accelerator2d::new();
+        let caches = &mut machine.perturbation().generate_caches();
         let mut array = Array1::<f64>::uninit(theta_array.len());
 
         for index in 0..array.len() {
             let theta = theta_array[index].rem_euclid(TAU);
+            let zeta = zeta_array[index].rem_euclid(TAU);
+            let t = t_array[index];
             let Some(flux) = flux_array.get(index) else {
                 unreachable!("index is in-bounds")
             };
 
             let b = machine.bfield().eval_b(flux, theta, acc)?;
             let phi = machine.efield().eval_phi(flux)?;
+            let phi_per = machine
+                .perturbation()
+                .eval_phis(flux, theta, zeta, t, caches)?;
 
-            let rho = SQRT_2 * (energy - mu * b - phi).sqrt() / b;
+            let rho = SQRT_2 * (energy - mu * b - (phi + phi_per)).sqrt() / b;
 
             array[index] = MaybeUninit::new(rho)
         }
 
         // SAFETY: The loop passes from all elements and initializes them
         Ok(unsafe { array.assume_init() })
+    }
+
+    /// Solves the **perturbed** Hamiltonian for `ρ` on a straight line of the form `E(Pζ) = ωPζ/n + E'`.
+    ///
+    /// This method only works when the perturbation is comprised of a **single** mode. The line's slope
+    /// is defined through the mode's `ω` and `n` parameters while `E'` is defined through the `efield`
+    /// argument, which must be in *Normalized Units*.
+    ///
+    /// The `line` equation is inserted on the expression of the Hamiltonian `H(ψ,θ,Pζ,ζ,t)`, where
+    /// the dependence on `ζ` and `t` arises due to the induced perturbative electric potential and
+    /// the definition of `Pζ`. This results in a quadratic equation on the energy `E`, which in
+    /// general yields two, non-negative  solutions. The `line` equation is then used to obtain the
+    /// corresponding `Pζ`, which are finally used to obtain the `ρ` values. The two returned
+    /// arrays correspond to the smaller and larger roots of the quadratic equation.
+    ///
+    /// # Note
+    ///
+    /// + If the mode is time-independent then [`eval_rho_array`][GCHamiltonian::eval_rho_array] is
+    ///   called. The returned arrays contain the resulting `ρ` values with opposite signs (negative first).
+    ///
+    /// + Due to the way that the term `ω/n` enters the computation, extremely small values of `ω`
+    ///   cause significant numeric instabilities, so consider using
+    ///   [`eval_rho_array`][GCHamiltonian::eval_rho_array] instead.
+    ///
+    /// # Errors
+    ///
+    /// In addition to the errors returned by [`Self::eval_rho_array`], this method also returns
+    /// a [`COMError::PerturbationError`] if the perturbation is not comprised of a single mode.
+    ///
+    /// # Panics
+    ///
+    /// This method asserts that the resulting E-Pζ points are *close enough* to the given `line`,
+    /// with a relative tolerance of `10e-10`.
+    #[expect(clippy::panic_in_result_fn, reason = "assert")]
+    pub fn eval_rho_array_line(
+        machine: Machine,
+        theta_array: &ArrayRef1<f64>,
+        flux_array: &MagneticFluxArray,
+        zeta_array: &ArrayRef1<f64>,
+        t_array: &ArrayRef1<f64>,
+        eprime: f64,
+        mu: f64,
+    ) -> Result<(Array1<f64>, Array1<f64>), COMError> {
+        if !machine.is_good_flux(flux_array.kind()) {
+            return Err(COMError::BadFluxCoordinate);
+        }
+        let len = theta_array.len();
+        if !((flux_array.len() == len) && (zeta_array.len() == len) && (t_array.len() == len)) {
+            return Err(COMError::ShapeMismatch);
+        }
+
+        let pkind = machine.perturbation().kind();
+        let single = match machine.perturbation().single() {
+            Some(single) if pkind == PerturbationKind::SingleTimeDependent => single,
+            Some(_) if pkind == PerturbationKind::SingleTimeIndependent => {
+                let rho = Self::eval_rho_array_perturbed(
+                    machine,
+                    theta_array,
+                    flux_array,
+                    zeta_array,
+                    t_array,
+                    eprime,
+                    mu,
+                )?;
+                return Ok((-rho.clone(), rho));
+            }
+            _ => {
+                return Err(COMError::PerturbationError(
+                    "'eval_rho_array_line' can only be used in the presence of a single mode"
+                        .into(),
+                ));
+            }
+        };
+
+        // Line: E(Pζ) = ωPζ/n + E'
+        // Inverse: Pζ(Ε) = n(Ε-E')/ω = γΕ + δ
+        let inverse_slope = single.n() as f64 / single.omega();
+        let inverse = Line {
+            slope: inverse_slope,
+            intercept: -inverse_slope * eprime,
+        };
+        let gamma = inverse.slope;
+        let delta = inverse.intercept;
+
+        let acc = &mut Accelerator2d::new();
+        let caches = &mut machine.perturbation().generate_caches();
+        let mut rho_min_array = Array1::<f64>::uninit(len);
+        let mut rho_max_array = Array1::<f64>::uninit(len);
+
+        for index in 0..theta_array.len() {
+            let theta = theta_array[index].rem_euclid(TAU);
+            let zeta = zeta_array[index].rem_euclid(TAU);
+            let t = t_array[index];
+            let Some(flux) = flux_array.get(index) else {
+                unreachable!("index is in-bounds")
+            };
+            let psip = match flux.kind() {
+                MagneticFluxKind::Toroidal => flux.to_other(machine.qfactor())?,
+                MagneticFluxKind::Poloidal => flux,
+            };
+
+            let g = machine.current().eval_g(flux, acc.xacc())?;
+            let b = machine.bfield().eval_b(flux, theta, acc)?;
+            let phi = machine.efield().eval_phi(flux)?;
+            let a = machine
+                .perturbation()
+                .eval_as(flux, theta, zeta, t, caches)?;
+            let phi_per = machine
+                .perturbation()
+                .eval_phis(flux, theta, zeta, t, caches)?;
+
+            // repeated terms
+            let par = delta + psip.value() - a * g;
+            let g2 = g.powi(2);
+            let b2 = b.powi(2);
+
+            let parabola = Parabola {
+                a: b2 * gamma.powi(2),                                       // B²γ²
+                b: 2.0 * (gamma * b2 * par - g2),                            // 2[γB²(δ+ψp-αg) − g²]
+                c: b2 * par.powi(2) + 2.0 * g2 * (mu * b + (phi + phi_per)), // B²(δ+ψp-αg)² + 2g²(μB+Φ+φ)
+            };
+
+            let (emin, emax) = match parabola.roots() {
+                Roots::NoRoots => {
+                    // No energetically allowed orbits
+                    (f64::NAN, f64::NAN)
+                }
+                Roots::One(_) => {
+                    // Linear case: occurs when `ω=0`
+                    unreachable!()
+                }
+                Roots::Two(emin, emax) => {
+                    debug_assert!(emin < emax, "ensured by `Parabola::roots`");
+                    (emin, emax)
+                }
+            };
+
+            let pzeta_min = inverse.eval(emin);
+            let pzeta_max = inverse.eval(emax);
+
+            // Sanity check
+            {
+                let epsilon = 1e-10;
+                if emin.is_finite() {
+                    assert!(
+                        relative_eq!(pzeta_min, inverse.eval(emin), epsilon = epsilon),
+                        "first E-Pζ point did not land on the given E(Pζ) line"
+                    );
+                }
+                if emax.is_finite() {
+                    assert!(
+                        relative_eq!(pzeta_max, inverse.eval(emax), epsilon = epsilon),
+                        "second E-Pζ point did not land on the given E(Pζ) line"
+                    );
+                }
+            }
+
+            let rho_min = (pzeta_min + psip.value()) / g - a;
+            let rho_max = (pzeta_max + psip.value()) / g - a;
+
+            rho_min_array[index] = MaybeUninit::new(rho_min);
+            rho_max_array[index] = MaybeUninit::new(rho_max);
+        }
+
+        // SAFETY: The loop passes from all elements and initializes them
+        Ok(unsafe { (rho_min_array.assume_init(), rho_max_array.assume_init()) })
     }
 
     /// Evaluates `dot(θ)` as given by the canonical equation of motion for a charged particle in an

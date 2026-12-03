@@ -633,6 +633,22 @@ impl Queue {
         &self.particles
     }
 
+    /// Returns an [`Array1`] with all the particles' calculated **initial** `dot(θ)`.
+    ///
+    /// Particles are visited in order of instantiation.
+    ///
+    /// For particles whose `dot(θ)` has not been calculated, the corresponding element is
+    /// replaced with NaN.
+    #[must_use]
+    pub fn theta_dot_array(&self) -> Array1<f64> {
+        Array1::from_iter(self.particles.iter().map(|particle| {
+            particle
+                .initial_conditions()
+                .theta_dot0()
+                .unwrap_or(f64::NAN)
+        }))
+    }
+
     /// Returns an [`Array1`] with all the particles' calculated **initial** `Pζ`.
     ///
     /// Particles are visited in order of instantiation.
