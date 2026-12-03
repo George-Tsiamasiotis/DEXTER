@@ -18,7 +18,7 @@ use std::time::Duration;
 
 use dexter_common::f64_slice_getter;
 use dexter_comspace::{CriticalPoint, EnergyPzetaPlane, EnergyPzetaPosition, OrbitType};
-use dexter_machine::{Machine, MachineBuilder, ModeCache};
+use dexter_machine::{Machine, ModeCache};
 
 use crate::SolverParams;
 use evolution::Evolution;
@@ -329,7 +329,6 @@ impl Particle {
     ///
     /// # Note
     ///
-    /// + This routine only uses the axisymmetric system, ignoring the Perturbation.
     /// + If `solver_params.store == false`, only the initial state and the last step are stored.
     ///
     /// # Example
@@ -361,10 +360,6 @@ impl Particle {
     /// ```
     pub fn close(&mut self, machine: Machine, periods: usize, solver_params: &SolverParams) {
         self.finalize_initial_conditions(machine);
-        // ignore perturbation
-        let machine = MachineBuilder::new(machine.qfactor(), machine.current(), machine.bfield())
-            .with_efield(machine.efield())
-            .build();
         close::close(self, machine, periods, solver_params);
     }
 
@@ -413,7 +408,7 @@ impl Particle {
     /// generate the [`EnergyPzetaPlane`] only once and use it for all particles. This method should
     /// only be called by [`crate::Queue::classify_common_mu`].
     pub(crate) fn _classify(&mut self, machine: Machine, _plane: Option<&EnergyPzetaPlane>) {
-        self.initial_conditions.ensure_finalized(machine);
+        self.finalize_initial_conditions(machine);
         classify::classify(self, machine, _plane)
     }
 }

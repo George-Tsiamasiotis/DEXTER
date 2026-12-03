@@ -144,10 +144,12 @@ fn gc_single_time_dependent_flute_mode_conservation() -> Result<(), MachineError
     let mut particle = Particle::new(&initial);
 
     // Make sure its the same particle
-    particle.close(machine, 1, &solver_params);
-    assert_relative_eq!(particle.omega_theta().unwrap(), 0.0028743466477567717);
-    assert_relative_eq!(particle.omega_zeta().unwrap(), 0.0034166310706884775);
-    assert_relative_eq!(particle.qkinetic().unwrap(), 1.188663543193345);
+    let mut unperturbed_machine = machine;
+    unperturbed_machine.remove_perturbation();
+    particle.close(unperturbed_machine, 1, &solver_params);
+    assert_relative_eq!(particle.omega_theta().unwrap(), 0.0012874093897070173);
+    assert_relative_eq!(particle.omega_zeta().unwrap(), 0.000224450909558355);
+    assert_relative_eq!(particle.qkinetic().unwrap(), 0.17434307327013865);
 
     let teval = (0.0, 1e20);
     particle.integrate(machine, teval, &solver_params);

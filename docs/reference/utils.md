@@ -31,6 +31,11 @@ To get the number of threads available on your system, use [`get_max_threads`][d
       heading_level: 3
       show_source: true
 
+::: dexter.colors.theta_dot_sign_color
+    options:
+      heading_level: 3
+      show_source: true
+
 ::: dexter.colors.critical_point_color
     options:
       heading_level: 3

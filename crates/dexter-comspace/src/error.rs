@@ -11,6 +11,10 @@ pub enum COMError {
     #[error("Bad flux coordinate passed to evaluation method")]
     BadFluxCoordinate,
 
+    /// Error related to calculations that include the perturbation.
+    #[error("{0}")]
+    PerturbationError(String),
+
     /// From [`dexter_machine::MachineError`].
     #[error("{0}")]
     MachineError(#[from] dexter_machine::MachineError),

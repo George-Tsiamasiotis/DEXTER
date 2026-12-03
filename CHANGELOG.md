@@ -6,6 +6,9 @@
 
 - **breaking**: Refactor `FluteMode` to `StaticFluteMode`.
 - **breaking**: `Mode` objects `m` and `n` keyword arguments.
+- **breaking**: `GCHamiltonian`'s `eval_rho` methods' energy and mu arguments are now keyword arguments.
+- **breaking**: Remove `Particle` and `Queue` plot wrappers.
+- Change `Particle::close` to not ignore the perturbation.
 - Make `StaticFluteMode`'s `phase` argument optional and default to 0.
 - Change order of the cosine terms of the flute modes.
 - Refactor `Mode` and `Perturbation` evaluation methods' names to include `m` and `phi`.
@@ -17,6 +20,7 @@
 
 - Add `ArrayFluteMode` type.
 - Re-implement `NcFluteMode` to me a wrapper around `ArrayFluteMode`
+- Add `GCHamiltonian` methods: `eval_rho_array`, `eval_rho_array_perturbed` and `eval_rho_array_line`.
 - Add electric potential evaluation methods for `Mode` trait and `Perturbation` type.
 - Add `dΦ/dθ` and `dΦ/dζ` terms in the GC equations of motion.
 - Add `is_good_flux` method for `MachineObject`.
@@ -24,10 +28,14 @@
 - Add `Machine::add_perturbation` method.
 - Add `PerturbationKind` enum.
 - Add `Perturbation::single` getter.
+- Add `Queue::theta_dot_array` getter.
+- Add `eprime_initial_conditions` example.
+- Add `theta_dot_sign_color` utility method.
 - Add `OwnedMachine` helper type.
 
 ### Removed
 
 - Remove `ModeCache` trait and replaced it with `ModeCache` concrete type.
+- Remove `InitialConditions::ensure_finalized` method.
 
 [0.2.8]: https://github.com/George-Tsiamasiotis/DEXTER/releases/tag/v0.2.8

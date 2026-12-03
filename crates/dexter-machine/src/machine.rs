@@ -227,6 +227,11 @@ impl<'obj> Machine<'obj> {
         self.perturbation = perturbation
     }
 
+    /// Sets self's `perturbation` to zero.
+    pub fn remove_perturbation(&mut self) {
+        self.perturbation = ZERO_PERTURBATION;
+    }
+
     /// Returns the toroidal Last Closed Flux Surface.
     #[must_use]
     pub fn psit_last(&self) -> MagneticFlux {

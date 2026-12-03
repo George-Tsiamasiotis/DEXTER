@@ -736,8 +736,9 @@ class _PyQueue:
     def get_array(
         self,
         name: Literal[
-            "energy_array",
+            "theta_dot_array",
             "pzeta_array",
+            "energy_array",
             "energy_rsd_array",
             "omega_theta_array",
             "omega_zeta_array",
@@ -806,6 +807,36 @@ class _PyGCHamiltonian:
         energy: float,
         mu: float,
     ) -> Array1: ...
+    @classmethod
+    def eval_rho_array_perturbed(
+        cls,
+        qfactor: _PyQfactor,
+        current: _PyCurrent,
+        bfield: _PyBfield,
+        efield: _PyEfield,
+        perturbation: _PyPerturbation,
+        theta_array: Array1,
+        flux_array: _PyMagneticFluxArray,
+        zeta_array: Array1,
+        t_array: Array1,
+        energy: float,
+        mu: float,
+    ) -> Array1: ...
+    @classmethod
+    def eval_rho_array_line(
+        cls,
+        qfactor: _PyQfactor,
+        current: _PyCurrent,
+        bfield: _PyBfield,
+        efield: _PyEfield,
+        perturbation: _PyPerturbation,
+        theta_array: Array1,
+        flux_array: _PyMagneticFluxArray,
+        zeta_array: Array1,
+        t_array: Array1,
+        eprime: float,
+        mu: float,
+    ) -> tuple[Array1, Array1]: ...
     @classmethod
     def eval_theta_dot_array(
         cls,

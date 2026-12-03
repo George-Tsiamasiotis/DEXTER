@@ -9,10 +9,10 @@ use numpy::{IntoPyArray, PyArray1, PyArray2};
 use pyo3::prelude::*;
 use pyo3::types::{PyList, PyType};
 
+// ===============================================================================================
+
 #[pyclass(name = "_PyGCHamiltonian", immutable_type, frozen)]
 pub struct PyGCHamiltonian;
-
-// ===============================================================================================
 
 #[pymethods]
 impl PyGCHamiltonian {
@@ -105,6 +105,73 @@ impl PyGCHamiltonian {
             mu,
         )?;
         Ok(array.into_pyarray(py))
+    }
+
+    #[classmethod]
+    pub fn eval_rho_array_perturbed<'py>(
+        _: &Bound<'_, PyType>,
+        py: Python<'py>,
+        qfactor: &PyQfactor,
+        current: &PyCurrent,
+        bfield: &PyBfield,
+        efield: &PyEfield,
+        perturbation: &PyPerturbation,
+        theta_array: PyReadonlyArray1<f64>,
+        flux_array: &PyMagneticFluxArray,
+        zeta_array: PyReadonlyArray1<f64>,
+        t_array: PyReadonlyArray1<f64>,
+        energy: f64,
+        mu: f64,
+    ) -> Result<Bound<'py, PyArray1<f64>>> {
+        let machine = MachineBuilder::new(qfactor.inner(), current.inner(), bfield.inner())
+            .with_perturbation(perturbation.inner())
+            .with_efield(efield.inner())
+            .build();
+        let array = GCHamiltonian::eval_rho_array_perturbed(
+            machine,
+            &theta_array.as_array(),
+            &flux_array.0,
+            &zeta_array.as_array(),
+            &t_array.as_array(),
+            energy,
+            mu,
+        )?;
+        Ok(array.into_pyarray(py))
+    }
+
+    #[classmethod]
+    pub fn eval_rho_array_line<'py>(
+        _: &Bound<'_, PyType>,
+        py: Python<'py>,
+        qfactor: &PyQfactor,
+        current: &PyCurrent,
+        bfield: &PyBfield,
+        efield: &PyEfield,
+        perturbation: &PyPerturbation,
+        theta_array: PyReadonlyArray1<f64>,
+        flux_array: &PyMagneticFluxArray,
+        zeta_array: PyReadonlyArray1<f64>,
+        t_array: PyReadonlyArray1<f64>,
+        eprime: f64,
+        mu: f64,
+    ) -> Result<(Bound<'py, PyArray1<f64>>, Bound<'py, PyArray1<f64>>)> {
+        let machine = MachineBuilder::new(qfactor.inner(), current.inner(), bfield.inner())
+            .with_perturbation(perturbation.inner())
+            .with_efield(efield.inner())
+            .build();
+        let (rho_min_array, rho_max_array) = GCHamiltonian::eval_rho_array_line(
+            machine,
+            &theta_array.as_array(),
+            &flux_array.0,
+            &zeta_array.as_array(),
+            &t_array.as_array(),
+            eprime,
+            mu,
+        )?;
+        Ok((
+            rho_min_array.into_pyarray(py),
+            rho_max_array.into_pyarray(py),
+        ))
     }
 
     #[classmethod]

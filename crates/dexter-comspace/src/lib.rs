@@ -12,6 +12,10 @@
 //! + [`GCHamiltonian::eval_array`]: Evaluates the Hamiltonian in a `([θ], [ψ]; Pζ, μ)` 1D array.
 //! + [`GCHamiltonian::eval_grid`]: Evaluates the Hamiltonian in a `([θ], [ψ]; Pζ, μ)` 2D grid.
 //! + [`GCHamiltonian::eval_rho_array`]: Evaluates `ρ([θ], [ψ], E, μ)`.
+//! + [`GCHamiltonian::eval_rho_array_perturbed`]: Evaluates `ρ([θ], [ψ], [ζ], [t], E, μ)` on a
+//!   perturbed system.
+//! + [`GCHamiltonian::eval_rho_array_line`]: Evaluates `ρ([θ], [ψ], [ζ], [t], E(Pζ), μ)` on a
+//!   perturbed system with a single mode, where `E(Pζ) = ωPζ/n + E'`.
 //! + [`GCHamiltonian::eval_theta_dot_array`]: Evaluates `dot(θ)` in a `([θ], [ψ]; Pζ, μ)` 1D array.
 //!
 //! #### Stationary Curve
@@ -49,7 +53,7 @@ mod gc_hamiltonian;
 
 // ============== Re-exports
 
-pub use parabola::Point;
+pub use parabola::{Line, Point};
 
 // ============== Public API
 

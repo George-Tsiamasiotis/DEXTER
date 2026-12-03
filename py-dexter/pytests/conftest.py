@@ -1,6 +1,6 @@
 from typing import Any
 
-import numpy
+import numpy as np
 import pytest
 import matplotlib
 import dexter as dex
@@ -17,7 +17,7 @@ def add_imports(doctest_namespace: Any):
     matplotlib.use("agg")  # Disable interactive plots
     doctest_namespace["path"] = TEST_NETCDF_PATH
     doctest_namespace["dex"] = dex
-    doctest_namespace["np"] = numpy
+    doctest_namespace["np"] = np
 
 
 @pytest.fixture(scope="session")
@@ -120,3 +120,30 @@ def nc_machine_perturbed(
         bfield=nc_bfield,
         perturbation=dex.Perturbation([nc_flute_mode]),
     )
+
+
+@pytest.fixture(scope="session")
+def machine_with_singe_array_flute_mode(lar_machine: dex.Machine) -> dex.Machine:
+    """Creates a LAR machine with a single `ArrayFluteMode`."""
+    machine = lar_machine
+
+    m = 3
+    n = 2
+    omega = 8e-4
+
+    psit_values = np.linspace(0, 1, 50) * lar_machine.psit_last.value
+    psit_array = dex.MagneticFluxArray.Toroidal(psit_values)
+    phi_array = 8e-5 * np.sqrt(psit_values)
+
+    mode = dex.ArrayFluteMode.FromPhiValues(
+        flux_array=psit_array,
+        phi_array=phi_array,
+        interp_type="Cubic",
+        m=m,
+        n=n,
+        omega=omega,
+        analytical_threshold_index=2,
+        machine=machine,
+    )
+    machine.perturbation = dex.Perturbation(mode)
+    return machine

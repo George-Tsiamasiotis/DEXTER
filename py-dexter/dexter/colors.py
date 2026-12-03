@@ -110,6 +110,20 @@ def confinement_color(orbit_type: OrbitType) -> str:
             return "xkcd:indigo"
 
 
+def theta_dot_sign_color(theta_dot: float) -> str:
+    r"""Returns one of two color strings depending on the sign of $\dot\theta$.
+
+    Parameters
+    ----------
+    theta_dot_sign
+        The sign/value of $\dot\theta$.
+    """
+    if theta_dot > 0:
+        return "xkcd:marine blue"
+    else:
+        return "xkcd:apple green"
+
+
 def critical_point_color(kind: CriticalPointKind) -> str:
     r"""Returns a critical point type's color string.
 

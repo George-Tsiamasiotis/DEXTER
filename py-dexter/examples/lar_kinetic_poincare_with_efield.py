@@ -39,7 +39,9 @@ psit_values = (rs / geometry.raxis) ** 2 / 2
 psit0s = dex.MagneticFluxArray.Toroidal(psit_values)
 theta0s = np.full(num, np.pi)
 
-rho0s = -dex.GCHamiltonian.eval_rho_array(machine, theta0s, psit0s, energy, mu)
+rho0s = -dex.GCHamiltonian.eval_rho_array(
+    machine, theta0s, psit0s, energy=energy, mu=mu
+)
 
 
 initial_conditions = dex.QueueInitialConditions.Boozer(

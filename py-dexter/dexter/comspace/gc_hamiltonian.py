@@ -1,5 +1,6 @@
 r"""Defines the `GCHamiltonian` unit type."""
 
+import numpy as np
 from warnings import warn
 
 from dexter.machine.machine import Machine
@@ -255,12 +256,16 @@ class GCHamiltonian(_ReprStrImpl):
         machine: Machine,
         theta_array: Array1,
         flux_array: MagneticFluxArray,
+        *,
         energy: float,
         mu: float,
     ) -> Array1:
         r"""Calculates $\rho_{||}$ from a given energy and $\mu$ value by solving the Hamiltonian w.r.t. $\rho_{||}$.
 
         This method is useful for instantiating particles in Boozer coordinates with equal energy.
+
+        To calculate $\rho$ on a line of the form $E=\omega P_\zeta/n + E'$ in the presence of a single mode,
+        see [`eval_rho_array_line`][dexter.GCHamiltonian.eval_rho_array_line].
 
         !!! note
 
@@ -307,7 +312,13 @@ class GCHamiltonian(_ReprStrImpl):
         >>>
         >>> mu = 5e-5
         >>> energy = machine.quantity(21, "keV").to("NormEnergy").m
-        >>> rho0s = dex.GCHamiltonian.eval_rho_array(machine, theta0s, psit0s, energy, mu)
+        >>> rho0s = dex.GCHamiltonian.eval_rho_array(
+        ...     machine,
+        ...     theta0s,
+        ...     psit0s,
+        ...     energy=energy,
+        ...     mu=mu,
+        ... )
         >>>
         >>> initial_conditions = dex.QueueInitialConditions.Boozer(
         ... t0=np.zeros(num),
@@ -337,6 +348,141 @@ class GCHamiltonian(_ReprStrImpl):
             theta_array=_into_pyarray1f64(theta_array),
             flux_array=flux_array._r,
             energy=energy,
+            mu=mu,
+        )
+
+    @classmethod
+    def eval_rho_array_perturbed(
+        cls,
+        machine: Machine,
+        theta_array: Array1,
+        flux_array: MagneticFluxArray,
+        *,
+        energy: float,
+        mu: float,
+        zeta: Array1 | float = 0.0,
+        t: Array1 | float = 0.0,
+    ) -> Array1:
+        r"""Like [`eval_rho_array`][dexter.GCHamiltonian.eval_rho_array], but takes the perturbation into account.
+
+        Only the induced electric potential enters the calculations.
+
+        Parameters
+        ----------
+        machine
+            The machine on which the Hamiltonian is defined.
+        theta_array
+            The $\theta$ values.
+        flux_array
+            The flux $\psi$ values.
+        energy
+            The target energy value.
+        mu
+            The $\mu$ constant of motion.
+
+        Other Parameters
+        ----------------
+        zeta
+            The $\zeta$ values. If `float`, then the value is used for all $\psi, \theta$ pairs.
+        t
+            The $t$ values. If `float`, then the value is used for all $\psi, \theta$ pairs.
+
+        """
+
+        zeta_array = _make_arg_array(zeta, len(theta_array))
+        t_array = _make_arg_array(t, len(theta_array))
+
+        return _PyGCHamiltonian.eval_rho_array_perturbed(
+            qfactor=machine.qfactor._r,
+            current=machine.current._r,
+            bfield=machine.bfield._r,
+            efield=machine.efield._r,
+            perturbation=machine.perturbation._r,
+            theta_array=_into_pyarray1f64(theta_array),
+            flux_array=flux_array._r,
+            zeta_array=_into_pyarray1f64(zeta_array),
+            t_array=_into_pyarray1f64(t_array),
+            energy=energy,
+            mu=mu,
+        )
+
+    @classmethod
+    def eval_rho_array_line(
+        cls,
+        machine: Machine,
+        theta_array: Array1,
+        flux_array: MagneticFluxArray,
+        *,
+        eprime: float,
+        mu: float,
+        zeta: Array1 | float = 0.0,
+        t: Array1 | float = 0.0,
+    ) -> tuple[Array1, Array1]:
+        r"""Solves the perturbed Hamiltonian for $\rho_{||}$ on a straight line of the form
+        $E(P_\zeta) = \omega P_\zeta/n + E'$.
+
+        This method only works when the perturbation is comprised of a **single** mode. The line's slope
+        is defined through the mode's $\omega$ and $n$ parameters while $E'$ is defined through the
+        `efield` argument, which must be in *Normalized Units*.
+
+        The line equation is inserted on the expression of the Hamiltonian $\mathcal{H}(\psi,\theta,P_\zeta,\zeta,t)$,
+        where the dependence on $\zeta$ and $t$ arises due to the induced perturbative electric potential and the
+        definition of $P_\zeta$. This results in a quadratic equation on the energy $E$, which in general yields two,
+        non-negative solutions. The line equation is then used to obtain the corresponding $P_\zeta$, which are finally
+        used to obtain the $\rho_{||}$ values. The two returned arrays correspond to the smaller and larger roots of
+        the quadratic equation.
+
+        !!! note
+
+            + If the mode is time-independent then [`eval_rho_array`][dexter.GCHamiltonian.eval_rho_array]
+              is called. The returned arrays contain the resulting $\rho_{||}$ values with opposite signs
+              (negative first).
+            + Due to the way that the term $\omega/n$ enters the computation, extremely small values of
+              $\omega$ cause significant numeric instabilities, so consider using
+              [`eval_rho_array`][dexter.GCHamiltonian.eval_rho_array] instead.
+
+        Parameters
+        ----------
+
+        machine
+            The machine on which the Hamiltonian is defined.
+        theta_array
+            The $\theta$ values.
+        flux_array
+            The flux $\psi$ values.
+        eprime
+            The target energy value of the perturbed system, $E'$. This value corresponds to the intersection
+            of the $E(P_\zeta)$ line with the $x=0$ vertical.
+        mu
+            The $\mu$ constant of motion.
+
+        Other Parameters
+        ----------------
+        zeta
+            The $\zeta$ values. If `float`, then the value is used for all $\psi, \theta$ pairs.
+        t
+            The $t$ values. If `float`, then the value is used for all $\psi, \theta$ pairs.
+
+        Raises
+        ------
+        Exception
+            This method raises an exception if the perturbation is not comprised of a single mode.
+        """
+
+        zeta_array = _make_arg_array(zeta, len(theta_array))
+        t_array = _make_arg_array(t, len(theta_array))
+
+        return _PyGCHamiltonian.eval_rho_array_line(
+            qfactor=machine.qfactor._r,
+            current=machine.current._r,
+            bfield=machine.bfield._r,
+            efield=machine.efield._r,
+            perturbation=machine.perturbation._r,
+            theta_array=_into_pyarray1f64(theta_array),
+            flux_array=flux_array._r,
+            zeta_array=_into_pyarray1f64(zeta_array),
+            t_array=_into_pyarray1f64(t_array),
+            eprime=eprime,
             mu=mu,
         )
 
@@ -517,3 +663,15 @@ class BoundaryExtremum(_ReprStrImpl, _RustTypeWrapper):
     @property
     def kind(self) -> BoundaryExtremumKind:
         return self._r.kind
+
+
+def _make_arg_array(
+    arg: Array1 | float | int,
+    length: int,
+) -> Array1:
+    r"""Converts the optional `Array1 | float` arguments into the appropriate 1D array."""
+
+    if isinstance(arg, float | int):
+        return np.full(length, arg)
+    else:
+        return _into_pyarray1f64(arg)

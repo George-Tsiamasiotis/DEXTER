@@ -13,6 +13,7 @@ from dexter.colors import (
     orbit_color,
     particle_color,
     confinement_color,
+    theta_dot_sign_color,
 )
 from dexter.machine.machine import Machine
 from dexter.comspace.gc_hamiltonian import CriticalPoint, BoundaryExtremum
@@ -35,27 +36,45 @@ class _ParticlePoints:
 
     pzetas: Array1
     energies: Array1
-    orbit_types: list[OrbitType]
-    orbit_colors: list[str]
+    obj: Particle | Queue | None
 
     def __init__(self, obj: Particle | Queue | None = None) -> None:
+        self.obj = obj
         if obj is None:  # Empty initialization
             self.pzetas = np.asarray([])
             self.energies = np.asarray([])
-            self.orbit_types = []
-            self.orbit_colors = []
         elif isinstance(obj, Particle):  # Single point
             self.pzetas = np.atleast_1d(obj.initial_conditions.pzeta0)
             self.energies = np.atleast_1d(obj.initial_energy)
-            self.orbit_types = [obj.orbit_type]
-            self.orbit_colors = [orbit_color(obj.orbit_type)]
         else:
             self.pzetas = obj._r._initial_pzetas()
             self.energies = obj._r._initial_energies()
-            self.orbit_types = obj._r._orbit_types()
-            self.orbit_colors = [
-                orbit_color(orbit_type) for orbit_type in self.orbit_types
+
+    def orbit_types(self) -> list[OrbitType]:
+        if self.obj is None:
+            return []
+        elif isinstance(self.obj, Particle):
+            return [self.obj.orbit_type]
+        else:
+            return self.obj._r._orbit_types()
+
+    def orbit_colors(self) -> list[str]:
+        if self.obj is None:
+            return []
+        elif isinstance(self.obj, Particle):
+            return [orbit_color(self.obj.orbit_type)]
+        else:
+            return [
+                orbit_color(orbit_type) for orbit_type in self.obj._r._orbit_types()
             ]
+
+    def theta_dots(self) -> Array1:
+        if self.obj is None:
+            return np.asarray([])
+        elif isinstance(self.obj, Particle):
+            return np.asarray([self.obj.initial_conditions.theta_dot0])
+        else:
+            return self.obj.theta_dot_array
 
     def __len__(self) -> int:
         return len(self.pzetas)
@@ -276,7 +295,7 @@ class EnergyPzetaPlane(_ReprStrImpl):
         particles: bool = True,
         critical_points: bool = True,
         boundary_extrema: bool = True,
-        colors: Literal["Orbit", "Cycle", "Confinement"] = "Orbit",
+        colors: Literal["Orbit", "Cycle", "Confinement", "ThetaDot"] = "Orbit",
         curves: bool = False,
         show: bool = True,
     ) -> tuple[Figure, Axes]:
@@ -296,10 +315,13 @@ class EnergyPzetaPlane(_ReprStrImpl):
         boundary_extrema
             Whether or not to plot the stored boundary extrema.
         colors
-            The coloring method for each particle's $E-P_\zeta$ point. `'Orbit'` colors each point depending on
-            its orbit type, as calculated from the [`classify`][dexter.Particle.classify] routine. `'Cycle'` cycles
-            through the colors `cbrmk`. `Confinement` colors the orbits depending on whether they are confined
-            or lost.
+            The coloring method for each particle's $E-P_\zeta$ point:
+
+            + `'Orbit'`: each point is colored according to its orbit type, as calculated from the
+               [`classify`][dexter.Particle.classify] routine.
+            + `'Cycle'`: cycles through the colors `cbrmk`.
+            + `'Confinement'`: colors the orbits depending on whether they are confined or lost.
+            + `'ThetaDot'`: colors the orbits depending on the sign of their initial $\dot\theta_0$.
         curves
             Whether or not to plot the analytical curves (parabolas and approximate
             trapped-passing boundary).
@@ -342,24 +364,29 @@ class EnergyPzetaPlane(_ReprStrImpl):
         ax.autoscale(False)
         if particles:
             zorder = PARTICLE_ZORDER
-            if len(self._particle_points) < 100:
+            num = len(self._particle_points)
+            if num < 100:
                 point_size = 10
                 zorder = 1000
-            elif 100 <= len(self._particle_points) < 5000:
-                point_size = 2
+            elif 100 <= num <= 1000:
+                point_size = 5
             else:
                 point_size = 1
 
             match colors:
                 case "Orbit":
-                    c = self._particle_points.orbit_colors
+                    c = self._particle_points.orbit_colors()
                 case "Cycle":
                     c = [particle_color(i) for i in range(len(self._particle_points))]
                 case "Confinement":
+                    orbit_types = self._particle_points.orbit_types()
                     c = [
-                        confinement_color(self._particle_points.orbit_types[i])
+                        confinement_color(orbit_types[i])
                         for i in range(len(self._particle_points))
                     ]
+                case "ThetaDot":
+                    theta_dots = self._particle_points.theta_dots()
+                    c = [theta_dot_sign_color(theta_dot) for theta_dot in theta_dots]
 
             ax.scatter(
                 self._particle_points.pzetas / psip_last,

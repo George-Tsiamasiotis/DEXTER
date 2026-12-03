@@ -225,7 +225,7 @@ impl approx::AbsDiffEq for MagneticFlux {
     type Epsilon = f64;
 
     fn default_epsilon() -> Self::Epsilon {
-        f64::EPSILON
+        f64::default_epsilon()
     }
 
     fn abs_diff_eq(&self, other: &Self, epsilon: Self::Epsilon) -> bool {
@@ -240,7 +240,7 @@ impl approx::AbsDiffEq for MagneticFlux {
 /// Compares discriminants and then forwards the comparison to the contained `f64`.
 impl approx::RelativeEq for MagneticFlux {
     fn default_max_relative() -> Self::Epsilon {
-        f64::EPSILON
+        f64::default_max_relative()
     }
 
     fn relative_eq(
@@ -261,7 +261,7 @@ impl approx::RelativeEq for MagneticFlux {
 /// Compares discriminants and then forwards the comparison to the contained `f64`.
 impl approx::UlpsEq for MagneticFlux {
     fn default_max_ulps() -> u32 {
-        4
+        f64::default_max_ulps()
     }
 
     fn ulps_eq(&self, other: &Self, epsilon: Self::Epsilon, max_ulps: u32) -> bool {

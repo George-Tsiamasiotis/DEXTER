@@ -29,7 +29,7 @@ psit0s = dex.MagneticFluxArray.Toroidal(psit0_values)
 theta0s = np.zeros(num)
 
 energy = machine.quantity(16, "keV").to("NormEnergy").m
-rho0s = dex.GCHamiltonian.eval_rho_array(machine, theta0s, psit0s, energy, mu)
+rho0s = dex.GCHamiltonian.eval_rho_array(machine, theta0s, psit0s, energy=energy, mu=mu)
 rho0s[::2] *= -1  # alternate ρ signs to include counter-passing orbits
 
 

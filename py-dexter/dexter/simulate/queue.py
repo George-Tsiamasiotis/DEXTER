@@ -1,7 +1,6 @@
 """Definition of the `Queue` object."""
 
 from collections.abc import Collection, Iterable
-from typing import Any
 
 from dexter.types import Array1, EnergyPzetaPosition, OrbitType, Routine
 
@@ -9,7 +8,6 @@ from dexter.machine.machine import Machine
 from dexter.simulate.params import SolverParams, IntersectParams
 from dexter.simulate.initial import QueueInitialConditions
 from dexter.simulate.particle import Particle
-import dexter.simulate.plot as plot
 
 from dexter._utils import _ReprStrImpl
 from dexter._core import _PyQueue
@@ -45,9 +43,11 @@ class Queue(_ReprStrImpl):
         The Queue's initial conditions
     routines
         The routines Queue has run
+    pzeta_array
+        A 1D array with the particle's initial $P_\zeta$.
     energy_array
-        A 1D array with the particle's energies.
-    energy_var_array
+        A 1D array with the particle's initial energies.
+    energy_rsd_array
         A 1D array with the particle's energy variances.
     omega_theta_array
         A 1D array with the particle's $\omega_\theta$.
@@ -476,6 +476,10 @@ class Queue(_ReprStrImpl):
         return self._r.routines
 
     @property
+    def theta_dot_array(self) -> Array1:
+        return self._r.get_array("theta_dot_array")
+
+    @property
     def pzeta_array(self) -> Array1:
         return self._r.get_array("pzeta_array")
 
@@ -515,59 +519,3 @@ class Queue(_ReprStrImpl):
     def __len__(self) -> int:
         """Returns the particle count."""
         return self._r.__len__()
-
-    def plot_qkinetic_pzeta(self, machine: Machine, **kwargs: Any):
-        """Wrapper around [`dexter.plot_qkinetic_pzeta`][dexter.plot_qkinetic_pzeta].
-
-        Parameters
-        ----------
-        machine
-            The machine in which the particle was integrated.
-        **kwargs
-            Extra arguments passed to [`dexter.plot_qkinetic_pzeta`][dexter.plot_qkinetic_pzeta].
-        """
-        plot.plot_qkinetic_pzeta(machine, self, **kwargs)
-
-    def plot_qkinetic_energy(self, machine: Machine, **kwargs: Any):
-        """Wrapper around [`dexter.plot_qkinetic_energy`][dexter.plot_qkinetic_energy].
-
-        Parameters
-        ----------
-        machine
-            The machine in which the particle was integrated.
-        **kwargs
-            Extra arguments passed to [`dexter.plot_qkinetic_energy`][dexter.plot_qkinetic_energy].
-        """
-        plot.plot_qkinetic_energy(machine, self, **kwargs)
-
-    def plot_pzeta_poincare(
-        self, machine: Machine, intersect_params: IntersectParams, **kwargs: Any
-    ):
-        """Wrapper around [`dexter.plot_pzeta_poincare`][dexter.plot_pzeta_poincare].
-
-        Parameters
-        ----------
-        machine
-            The machine in which the particle was integrated.
-        intersect_params
-            The queue's intersection parameters.
-        **kwargs
-            Extra arguments passed to [`dexter.plot_poloidal_drift`][dexter.plot_poloidal_drift].
-        """
-        plot.plot_pzeta_poincare(machine, self, intersect_params, **kwargs)
-
-    def plot_rz_poincare(
-        self, machine: Machine, intersect_params: IntersectParams, **kwargs: Any
-    ):
-        """Wrapper around [`dexter.plot_rz_poincare`][dexter.plot_rz_poincare].
-
-        Parameters
-        ----------
-        machine
-            The machine in which the particle was integrated.
-        intersect_params
-            The queue's intersection parameters.
-        **kwargs
-            Extra arguments passed to [`dexter.plot_poloidal_drift`][dexter.plot_poloidal_drift].
-        """
-        plot.plot_rz_poincare(machine, self, intersect_params, **kwargs)
