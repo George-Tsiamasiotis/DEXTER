@@ -85,7 +85,10 @@ class Particle(_ReprStrImpl, _RustTypeWrapper):
     final_energy
         The Particle's final energy in Normalized Units, i.e. the last value of the energy's time array.
     energy_rsd
-        The relative standard deviation of the particles `energy_array`. It is defined as
+        The relative standard deviation of the particle's `energy_array`. It is defined as
+        $\sigma/\mu$, where $\sigma$ the standard deviation and $\mu$ the mean energy value.
+    pzeta_rsd
+        The relative standard deviation of the particle's `pzeta_array`. It is defined as
         $\sigma/\mu$, where $\sigma$ the standard deviation and $\mu$ the mean energy value.
     energy_pzeta_position
         The Particle's [`EnergyPzetaPosition`][dexter.EnergyPzetaPosition].
@@ -487,6 +490,12 @@ class Particle(_ReprStrImpl, _RustTypeWrapper):
         if self._r.energy_rsd is None:
             raise AttributeError("`energy_rsd` has not been calculated")
         return self._r.energy_rsd
+
+    @property
+    def pzeta_rsd(self) -> float:
+        if self._r.pzeta_rsd is None:
+            raise AttributeError("`pzeta_rsd` has not been calculated")
+        return self._r.pzeta_rsd
 
     @property
     def energy_pzeta_position(self) -> EnergyPzetaPosition:

@@ -47,8 +47,7 @@ initial = dex.InitialConditions.Mixed(
 particle = dex.Particle(initial)
 
 solver_params = dex.SolverParams(
-    method=dex.SteppingMethod.ErrorAdaptiveStep(1e-18, 1e-20),
-    max_steps=50_000,
+    method=dex.SteppingMethod.EprimeAdaptiveStep(),
 )
 particle.integrate(machine, (0, 1e20), solver_params=solver_params)
 print(particle)
@@ -65,9 +64,12 @@ energy = particle.energy_array
 fig = plt.figure(figsize=(4, 3))
 ax = fig.add_subplot()
 
-n, omega = mode.n, mode.omega
-label = r"$n E - \omega P_\zeta \approx const$"
-ax.plot(t, n * energy - omega * pzeta, color="b", label=label)
+eprime = mode.n * energy - mode.omega * pzeta
+eprime_rsd = eprime.std() / eprime.mean()
+print(f"{eprime_rsd=}")
+
+label = r"$E' = n E - \omega P_\zeta \approx const$"
+ax.plot(t, eprime, color="b", label=label)
 
 ax.grid()
 ax.legend()

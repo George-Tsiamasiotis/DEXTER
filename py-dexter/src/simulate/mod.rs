@@ -26,6 +26,16 @@ impl PySteppingMethod {
     }
 
     #[classmethod]
+    pub fn pzeta_adaptive_step(_: &Bound<'_, PyType>, rel_tol: f64, abs_tol: f64) -> Self {
+        Self(SteppingMethod::PzetaAdaptiveStep { rel_tol, abs_tol })
+    }
+
+    #[classmethod]
+    pub fn eprime_adaptive_step(_: &Bound<'_, PyType>, rel_tol: f64, abs_tol: f64) -> Self {
+        Self(SteppingMethod::EprimeAdaptiveStep { rel_tol, abs_tol })
+    }
+
+    #[classmethod]
     pub fn error_adaptive_step(_: &Bound<'_, PyType>, rel_tol: f64, abs_tol: f64) -> Self {
         Self(SteppingMethod::ErrorAdaptiveStep { rel_tol, abs_tol })
     }

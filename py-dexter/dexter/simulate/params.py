@@ -29,10 +29,15 @@ class SteppingMethod(_ReprStrImpl):
 
     @classmethod
     def EnergyAdaptiveStep(
-        cls, rel_tol: float = 1e-8, abs_tol: float = 1e-10
+        cls,
+        rel_tol: float = 1e-8,
+        abs_tol: float = 1e-10,
     ) -> SteppingMethod:
         r"""Forces the step size to be small enough so that the Energy difference from step
         to step is under a certain threshold.
+
+        This method should be used in the unperturbed system, or in a system with time-independent
+        perturbations.
 
         Parameters
         ----------
@@ -46,12 +51,79 @@ class SteppingMethod(_ReprStrImpl):
         -------
 
         ``` py
-        >>> method = dex.SteppingMethod.EnergyAdaptiveStep(1e-11, 1e-14)
+        >>> method = dex.SteppingMethod.EnergyAdaptiveStep(1e-8, 1e-12)
 
         ```
         """
         obj = SteppingMethod.__new__(SteppingMethod)
         obj._r = _PySteppingMethod.energy_adaptive_step(
+            rel_tol=rel_tol, abs_tol=abs_tol
+        )
+        return obj
+
+    @classmethod
+    def PzetaAdaptiveStep(
+        cls,
+        rel_tol: float = 1e-11,
+        abs_tol: float = 1e-13,
+    ) -> SteppingMethod:
+        r"""Forces the step size to be small enough so that the difference in $P_\zeta$ from step
+        to step is under a certain threshold.
+
+        This method should be used in the unperturbed system, or in a system with axisymmetric
+        perturbations.
+
+        Parameters
+        ----------
+        rel_tol
+            The relative tolerance to compare the relative $P_\zeta$ error with.
+        abs_tol
+            The absolute error tolerance. Prevents the relative $P_\zeta$ error from becoming too
+            small, causing the particle to get stuck.
+
+        Example
+        -------
+
+        ``` py
+        >>> method = dex.SteppingMethod.PzetaAdaptiveStep(1e-11, 1e-14)
+
+        ```
+        """
+        obj = SteppingMethod.__new__(SteppingMethod)
+        obj._r = _PySteppingMethod.pzeta_adaptive_step(rel_tol=rel_tol, abs_tol=abs_tol)
+        return obj
+
+    @classmethod
+    def EprimeAdaptiveStep(
+        cls,
+        rel_tol: float = 1e-7,
+        abs_tol: float = 1e-10,
+    ) -> SteppingMethod:
+        r"""Forces the step size to be small enough so that the difference on the energy
+        $E' = E - \omega P_\zeta/n$` of the *perturbed (with a single time-dependent mode)
+        system* from step to step is under a certain threshold.
+
+        This method should **only** be used in a system with a single, non-axisymmetric,
+        time-independent mode.
+
+        Parameters
+        ----------
+        rel_tol
+            The relative tolerance to compare the relative $E'$ error with.
+        abs_tol
+            The absolute error tolerance. Prevents the relative $E'$ error from becoming too
+            small, causing the particle to get stuck.
+
+        Example
+        -------
+
+        ``` py
+        >>> method = dex.SteppingMethod.EprimeAdaptiveStep(1e-7, 1e-11)
+
+        ```
+        """
+        obj = SteppingMethod.__new__(SteppingMethod)
+        obj._r = _PySteppingMethod.eprime_adaptive_step(
             rel_tol=rel_tol, abs_tol=abs_tol
         )
         return obj

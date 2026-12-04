@@ -115,7 +115,7 @@ def theta_dot_sign_color(theta_dot: float) -> str:
 
     Parameters
     ----------
-    theta_dot_sign
+    theta_dot
         The sign/value of $\dot\theta$.
     """
     if theta_dot > 0:

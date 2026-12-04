@@ -525,6 +525,11 @@ impl GCState {
             self.mu_dot,
         ]
     }
+
+    /// Calculates the "new" conserved quantity `E' = nE-ωPζ`.
+    pub(crate) fn calculate_eprime(&self, n: f64, omega: f64) -> f64 {
+        n * self.energy - omega * self.pzeta
+    }
 }
 
 // Set all derived quantities to NaN and use the corresponding methods to set them up.

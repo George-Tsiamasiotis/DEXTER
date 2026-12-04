@@ -495,6 +495,18 @@ class _PySteppingMethod:
         abs_tol: float,
     ) -> _PySteppingMethod: ...
     @classmethod
+    def pzeta_adaptive_step(
+        cls,
+        rel_tol: float,
+        abs_tol: float,
+    ) -> _PySteppingMethod: ...
+    @classmethod
+    def eprime_adaptive_step(
+        cls,
+        rel_tol: float,
+        abs_tol: float,
+    ) -> _PySteppingMethod: ...
+    @classmethod
     def error_adaptive_step(
         cls,
         rel_tol: float,
@@ -551,6 +563,7 @@ class _PyParticle:
     initial_energy: float | None
     final_energy: float | None
     energy_rsd: float | None
+    pzeta_rsd: float | None
     energy_pzeta_position: EnergyPzetaPosition
     orbit_type: OrbitType
     omega_theta: float | None

@@ -16,7 +16,9 @@ fn owned_machine() -> OwnedMachine {
     let current = LarCurrent;
     let bfield = LarBfield;
     let efield = GaussianEfield::new(5e-4, LCFS * 0.9, 0.02 * LCFS.value());
-    let machine = MachineBuilder::new(&qfactor, &current, &bfield).build();
+    let machine = MachineBuilder::new(&qfactor, &current, &bfield)
+        .with_efield(&efield)
+        .build();
 
     let psits = Array1::linspace(0.0, LCFS.value(), 50);
     let flux_array = MagneticFluxArray::Toroidal(psits.clone());

@@ -13,6 +13,15 @@ use crate::{netcdf_path_getter_impl, netcdf_version_getter_impl};
 
 // ===============================================================================================
 
+/// Helper struct to contain static intermediate values used in evaluations.
+#[derive(Clone)]
+struct IntermediateValues {
+    /// The poloidal number `m`, to avoid casting it at every evaluation.
+    m: f64,
+    /// The toroidal number `n`, to avoid casting it at every evaluation.
+    n: f64,
+}
+
 /// Defines the calculation method of the phase `φ` in an [`NcFluteMode`].
 #[derive(Default, Debug, Clone)]
 pub enum PhaseMethod {
@@ -132,6 +141,9 @@ pub struct NcFluteMode {
     psit_single: Option<ArrayFluteMode>,
     /// The mode as a function of `ψp`.
     psip_single: Option<ArrayFluteMode>,
+
+    /// Static intermediate values.
+    intermediate_values: IntermediateValues,
 }
 
 impl NcFluteMode {
@@ -192,6 +204,11 @@ impl NcFluteMode {
             _ => None,
         };
 
+        let intermediate_values = IntermediateValues {
+            m: builder.m as f64,
+            n: builder.n as f64,
+        };
+
         Ok(Self {
             netcdf_version,
             path,
@@ -200,6 +217,7 @@ impl NcFluteMode {
             n: builder.n,
             psit_single,
             psip_single,
+            intermediate_values,
         })
     }
 
@@ -273,6 +291,14 @@ impl Mode for NcFluteMode {
 
     fn n(&self) -> i64 {
         self.n
+    }
+
+    fn mf64(&self) -> f64 {
+        self.intermediate_values.m
+    }
+
+    fn nf64(&self) -> f64 {
+        self.intermediate_values.n
     }
 
     fn omega(&self) -> f64 {

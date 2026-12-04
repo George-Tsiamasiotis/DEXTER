@@ -981,6 +981,12 @@ pub trait Mode: MachineObject + DynModeClone + Debug + Send + Sync {
     /// Returns the toroidal mode number `n`.
     fn n(&self) -> i64;
 
+    /// Returns the poloidal mode number `m` as an `f64`.
+    fn mf64(&self) -> f64;
+
+    /// Returns the toroidal mode number `n` as an `f64`.
+    fn nf64(&self) -> f64;
+
     /// Returns the mode frequency `ω`.
     fn omega(&self) -> f64;
 

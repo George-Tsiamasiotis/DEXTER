@@ -267,36 +267,54 @@ impl Stepper {
     }
 
     /// Calculates and returns the next optimal time step depending on the [`SteppingMethod`].
-    pub(crate) fn calculate_optimal_step(&self, dt: f64, params: &SolverParams) -> f64 {
+    pub(crate) fn calculate_optimal_step(
+        &self,
+        machine: Machine,
+        params: &SolverParams,
+        dt: f64,
+    ) -> f64 {
         match params.method {
-            // Adjust the error by calculating the relative difference in the energy at every step.
-            //
-            // Source:
-            // `<https://www.uni-muenster.de/imperia/md/content/physik_tp/lectures/ss2017/numerische_Methoden_fuer_komplexe_Systeme_II/rkm-1.pdf>`.
             SteppingMethod::EnergyAdaptiveStep { rel_tol, abs_tol } => {
-                // Calculate relative errors between each intermediate state and the starting one.
+                let energy1 = self.state1.energy;
                 let errors = [
-                    self.state2.energy - self.state1.energy,
-                    self.state3.energy - self.state1.energy,
-                    self.state4.energy - self.state1.energy,
-                    self.state5.energy - self.state1.energy,
-                    self.state6.energy - self.state1.energy,
+                    self.state2.energy - energy1,
+                    self.state3.energy - energy1,
+                    self.state4.energy - energy1,
+                    self.state5.energy - energy1,
+                    self.state6.energy - energy1,
                 ]
-                .map(|error| error.abs() / self.state1.energy);
+                .map(|error| (error / energy1).abs());
+                calculate_step_from_errors(dt, params, rel_tol, abs_tol, errors)
+            }
 
-                // Use the maximum error in the energy to adjust the step size.
-                let max_error = errors
-                    .iter()
-                    .max_by(|e1, e2| e1.abs().total_cmp(&e2.abs()))
-                    .copied()
-                    .expect("only finite values here");
+            SteppingMethod::PzetaAdaptiveStep { rel_tol, abs_tol } => {
+                let pzeta1 = self.state1.pzeta;
+                let errors = [
+                    self.state2.pzeta - pzeta1,
+                    self.state3.pzeta - pzeta1,
+                    self.state4.pzeta - pzeta1,
+                    self.state5.pzeta - pzeta1,
+                    self.state6.pzeta - pzeta1,
+                ]
+                .map(|error| (error / pzeta1).abs());
+                calculate_step_from_errors(dt, params, rel_tol, abs_tol, errors)
+            }
 
-                // When the relative error happens to be smaller than `rel_tol`, the optimal step
-                // keeps getting smaller due to the `rel_tol/epsilon` factor, so we need to bound it
-                let epsilon = max_error.max(abs_tol);
-
-                let exp = if epsilon >= rel_tol { 0.2 } else { 0.25 };
-                params.safety_factor * dt * (rel_tol / epsilon).powf(exp)
+            SteppingMethod::EprimeAdaptiveStep { rel_tol, abs_tol } => {
+                let (n, omega) = match machine.perturbation().single() {
+                    Some(single) => (single.nf64(), single.omega()),
+                    None => (0.0, 0.0),
+                };
+                let eprime1 = self.state1.calculate_eprime(n, omega);
+                let errors = [
+                    self.state2.calculate_eprime(n, omega) - eprime1,
+                    self.state3.calculate_eprime(n, omega) - eprime1,
+                    self.state4.calculate_eprime(n, omega) - eprime1,
+                    self.state5.calculate_eprime(n, omega) - eprime1,
+                    self.state6.calculate_eprime(n, omega) - eprime1,
+                ]
+                .map(|error| (error / eprime1).abs());
+                calculate_step_from_errors(dt, params, rel_tol, abs_tol, errors)
             }
 
             // Adjust the error by calculating the local truncation error.
@@ -355,6 +373,36 @@ impl Stepper {
             next.into_evaluated(machine, caches)
         }
     }
+}
+
+/// Common calculation across the conservation-adaptive stepping methods.
+///
+/// The caller must ensure that the `errors` array contains strictly positive values.
+fn calculate_step_from_errors(
+    dt: f64,
+    params: &SolverParams,
+    rel_tol: f64,
+    abs_tol: f64,
+    errors: [f64; 5],
+) -> f64 {
+    debug_assert!(
+        errors.iter().all(|error| error.is_sign_positive()),
+        "negative stepping errors encountered"
+    );
+
+    // Use the maximum error to adjust the step size.
+    let max_error = errors
+        .iter()
+        .max_by(|e1, e2| e1.total_cmp(e2))
+        .copied()
+        .expect("only finite values here");
+
+    // When the relative error happens to be smaller than `rel_tol`, the optimal step
+    // keeps getting smaller due to the `rel_tol/epsilon` factor, so we need to bound it
+    let epsilon = max_error.max(abs_tol);
+
+    let exp = if epsilon >= rel_tol { 0.2 } else { 0.25 };
+    params.safety_factor * dt * (rel_tol / epsilon).powf(exp)
 }
 
 impl Default for Stepper {
