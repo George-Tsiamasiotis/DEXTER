@@ -6,13 +6,46 @@ pub(crate) use rkf45::Stepper;
 
 #[derive(Debug, Clone)]
 /// The method used to calculate the next optimal step.
+///
+/// References:
+/// + [`Runge-Kutta Methods`]
+///
+/// [`Runge-Kutta Methods`]: <https://www.uni-muenster.de/imperia/md/content/physik_tp/lectures/ss2017/numerische_Methoden_fuer_komplexe_Systeme_II/rkm-1.pdf>
 pub enum SteppingMethod {
     /// Forces the step size to be small enough so that the Energy difference from step to step is
     /// under a certain threshold.
+    ///
+    /// This method should be used in the unperturbed system, or in a system with time-independent
+    /// perturbations.
     EnergyAdaptiveStep {
         /// The relative tolerance to compare the relative energy error with.
         rel_tol: f64,
         /// The absolute error tolerance. Prevents the relative energy error from becoming too
+        /// small, causing the particle to get stuck.
+        abs_tol: f64,
+    },
+    /// Forces the step size to be small enough so that the difference on `Pζ` from step to step is
+    /// under a certain threshold.
+    ///
+    /// This method should be used in the unperturbed system, or in a system with axisymmetric
+    /// perturbations.
+    PzetaAdaptiveStep {
+        /// The relative tolerance to compare the relative `Pζ` error with.
+        rel_tol: f64,
+        /// The absolute error tolerance. Prevents the relative `Pζ` error from becoming too
+        /// small, causing the particle to get stuck.
+        abs_tol: f64,
+    },
+    /// Forces the step size to be small enough so that the difference on the energy `E' = E - ωPζ/n`
+    /// of the *perturbed (with a single time-dependent mode) system* from step to step is under a
+    /// certain threshold.
+    ///
+    /// This method should **only** be used in a system with a single, non-axisymmetric,
+    /// time-independent mode.
+    EprimeAdaptiveStep {
+        /// The relative tolerance to compare the relative `E'` error with.
+        rel_tol: f64,
+        /// The absolute error tolerance. Prevents the relative `E'` error from becoming too
         /// small, causing the particle to get stuck.
         abs_tol: f64,
     },

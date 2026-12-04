@@ -145,6 +145,14 @@ impl Mode for StaticFluteMode {
         self.n
     }
 
+    fn mf64(&self) -> f64 {
+        self.intermediate_values.m
+    }
+
+    fn nf64(&self) -> f64 {
+        self.intermediate_values.n
+    }
+
     fn omega(&self) -> f64 {
         0.0
     }

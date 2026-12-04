@@ -150,6 +150,11 @@ impl PyParticle {
     }
 
     #[getter]
+    pub fn pzeta_rsd(&self) -> Option<f64> {
+        self.0.pzeta_rsd()
+    }
+
+    #[getter]
     pub fn energy_pzeta_position(&self) -> String {
         format!("{:?}", self.0.energy_pzeta_position())
     }

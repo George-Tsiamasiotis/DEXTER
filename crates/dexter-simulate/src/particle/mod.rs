@@ -471,11 +471,29 @@ impl Particle {
     pub fn energy_rsd(&self) -> Option<f64> {
         // `len()` must be larger than 2, panics otherwise
         (self.evolution.energy.len() > 2).then(|| {
-            // call `energy_array()` since we need an `Array1`
             let energy_array = ArrayView1::from(self.evolution.energy_values());
             let mean = energy_array.mean().expect("checked length");
             let std = energy_array.std(1.0);
             std / mean
+        })
+    }
+
+    /// Calculates the relative standard deviation of the `Pζ` array.
+    ///
+    /// The relative variance is defined as `σ/μ`, where `σ` the standard deviation and `μ` the mean
+    /// `Pζ` value.
+    ///
+    /// The variance is lazily calculated when this method is called. If the particle has not been
+    /// integrated, it returns `None`.
+    #[must_use]
+    #[expect(clippy::missing_panics_doc, reason = "unreachable")]
+    pub fn pzeta_rsd(&self) -> Option<f64> {
+        // `len()` must be larger than 2, panics otherwise
+        (self.evolution.pzeta_values().len() > 2).then(|| {
+            let pzeta_array = ArrayView1::from(self.evolution.pzeta_values());
+            let mean = pzeta_array.mean().expect("checked length");
+            let std = pzeta_array.std(1.0);
+            (std / mean).abs()
         })
     }
 
@@ -627,6 +645,7 @@ impl std::fmt::Debug for Particle {
             .field("initial_energy", &format!("{:?}", self.initial_energy()))
             .field("final_energy  ", &format!("{:?}", self.final_energy()))
             .field("energy_rsd    ", &format!("{:?}", self.energy_rsd()))
+            .field("pzeta_rsd     ", &format!("{:?}", self.pzeta_rsd()))
             .finish()
     }
 }

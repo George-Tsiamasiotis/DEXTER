@@ -125,7 +125,7 @@ pub(super) fn intersect(
         let mut stepper = Stepper::new(&state1);
         state2 = if let Ok(state) = stepper
             .start(dt, machine, &mut caches)
-            .inspect(|_| dt = stepper.calculate_optimal_step(dt, solver_params))
+            .inspect(|_| dt = stepper.calculate_optimal_step(machine, solver_params, dt))
             .and_then(|_| stepper.next_state(dt, machine, &mut caches))
         {
             state

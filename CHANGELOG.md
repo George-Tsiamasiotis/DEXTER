@@ -21,14 +21,16 @@
 - Add `ArrayFluteMode` type.
 - Re-implement `NcFluteMode` to me a wrapper around `ArrayFluteMode`
 - Add `GCHamiltonian` methods: `eval_rho_array`, `eval_rho_array_perturbed` and `eval_rho_array_line`.
+- Add `PzetaAdaptiveStep` and `EprimeAdaptiveStep` stepping methods.
 - Add electric potential evaluation methods for `Mode` trait and `Perturbation` type.
 - Add `dΦ/dθ` and `dΦ/dζ` terms in the GC equations of motion.
 - Add `is_good_flux` method for `MachineObject`.
-- Add `Mode::omega()` trait method.
+- Add `Mode::omega()`, `Mode::mf64()` and `Mode::nf64()` trait methods.
 - Add `Machine::add_perturbation` method.
 - Add `PerturbationKind` enum.
 - Add `Perturbation::single` getter.
 - Add `Queue::theta_dot_array` getter.
+- Add `Particle::pzeta_rsd` getter.
 - Add `eprime_initial_conditions` example.
 - Add `theta_dot_sign_color` utility method.
 - Add `OwnedMachine` helper type.
