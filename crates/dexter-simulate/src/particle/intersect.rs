@@ -232,13 +232,13 @@ pub(crate) fn calculate_mod_state1(state1: &GCState, intersection: &Intersection
     let mut mod_state1 = state1.clone();
     match *intersection {
         Intersection::ConstTheta => {
-            let kappa = 1.0 / state1.theta_dot;
-            let dpsit_dtheta = kappa * state1.psit_dot;
-            let dpsip_dtheta = kappa * state1.psip_dot;
-            let dt_dtheta = kappa;
-            let dzeta_dtheta = kappa * state1.zeta_dot;
-            let drho_dtheta = kappa * state1.rho_dot;
-            let dmu_dtheta = kappa * state1.mu_dot;
+            let inv = 1.0 / state1.theta_dot;
+            let dpsit_dtheta = inv * state1.psit_dot;
+            let dpsip_dtheta = inv * state1.psip_dot;
+            let dt_dtheta = inv;
+            let dzeta_dtheta = inv * state1.zeta_dot;
+            let drho_dtheta = inv * state1.rho_dot;
+            let dmu_dtheta = inv * state1.mu_dot;
 
             mod_state1.t = state1.theta;
             mod_state1.theta = state1.t;
@@ -250,13 +250,13 @@ pub(crate) fn calculate_mod_state1(state1: &GCState, intersection: &Intersection
             mod_state1.mu_dot = dmu_dtheta;
         }
         Intersection::ConstZeta => {
-            let kappa = 1.0 / state1.zeta_dot;
-            let dpsit_dzeta = kappa * state1.psit_dot;
-            let dpsip_dzeta = kappa * state1.psip_dot;
-            let dtheta_dzeta = kappa * state1.theta_dot;
-            let dt_dzeta = kappa;
-            let drho_dzeta = kappa * state1.rho_dot;
-            let dmu_dzeta = kappa * state1.mu_dot;
+            let inv = 1.0 / state1.zeta_dot;
+            let dpsit_dzeta = inv * state1.psit_dot;
+            let dpsip_dzeta = inv * state1.psip_dot;
+            let dtheta_dzeta = inv * state1.theta_dot;
+            let dt_dzeta = inv;
+            let drho_dzeta = inv * state1.rho_dot;
+            let dmu_dzeta = inv * state1.mu_dot;
 
             mod_state1.t = state1.zeta;
             mod_state1.zeta = state1.t;
@@ -321,13 +321,13 @@ pub(crate) fn calculate_intersection_state(
     let mut intersection_state = mod_state2.clone();
     match intersect_params.intersection {
         Intersection::ConstTheta => {
-            let kappa = 1.0;
-            let dpsit_dt = kappa * mod_state2.psit_dot;
-            let dpsip_dt = kappa * mod_state2.psip_dot;
-            let dt_dt = kappa;
-            let dzeta_dt = kappa * mod_state2.zeta_dot;
-            let drho_dt = kappa * mod_state2.rho_dot;
-            let dmu_dt = kappa * mod_state2.mu_dot;
+            let inv = 1.0;
+            let dpsit_dt = inv * mod_state2.psit_dot;
+            let dpsip_dt = inv * mod_state2.psip_dot;
+            let dt_dt = inv;
+            let dzeta_dt = inv * mod_state2.zeta_dot;
+            let drho_dt = inv * mod_state2.rho_dot;
+            let dmu_dt = inv * mod_state2.mu_dot;
 
             intersection_state.t = mod_state2.theta;
             intersection_state.theta = mod_state2.t;
@@ -339,13 +339,13 @@ pub(crate) fn calculate_intersection_state(
             intersection_state.mu_dot = dmu_dt;
         }
         Intersection::ConstZeta => {
-            let kappa = 1.0;
-            let dpsit_dt = kappa * mod_state2.psit_dot;
-            let dpsip_dt = kappa * mod_state2.psip_dot;
-            let dtheta_dt = kappa * mod_state2.theta_dot;
-            let dt_dt = kappa;
-            let drho_dt = kappa * mod_state2.rho_dot;
-            let dmu_dt = kappa * mod_state2.mu_dot;
+            let inv = 1.0;
+            let dpsit_dt = inv * mod_state2.psit_dot;
+            let dpsip_dt = inv * mod_state2.psip_dot;
+            let dtheta_dt = inv * mod_state2.theta_dot;
+            let dt_dt = inv;
+            let drho_dt = inv * mod_state2.rho_dot;
+            let dmu_dt = inv * mod_state2.mu_dot;
 
             intersection_state.t = mod_state2.zeta;
             intersection_state.zeta = mod_state2.t;

@@ -123,6 +123,18 @@ def plot_evolution(
 
     PLOT_KW = dict(linewidth=0, marker=".", markersize=2)
 
+    if machine.geometry is not None:
+        # Possible divide by zero at t=0 during conversion
+        with warnings.catch_warnings(action="ignore"):
+            tu = machine.quantity(t, "NormTime").to("second").to_compact()
+            t = tu.m
+        tunits = tex_unit(tu)
+        axrho.set_xlabel(rf"$t\ [{tunits}]$")
+        axenergy.set_xlabel(rf"$t\ [{tunits}]$")
+    else:
+        axrho.set_xlabel(rf"$t\ [Normalized]$")
+        axenergy.set_xlabel(rf"$t\ [Normalized]$")
+
     axpsit.plot(t, psit, c=FLUX_COLOR, **PLOT_KW)
     axpsip.plot(t, psip, c=FLUX_COLOR, **PLOT_KW)
     axtheta.plot(t, theta, c=ANGLE_COLOR, **PLOT_KW)
@@ -145,19 +157,6 @@ def plot_evolution(
 
     LEFT_LABEL_KW = dict(fontsize=12)
     RIGHT_LABEL_KW = dict(fontsize=12)
-
-    if machine.geometry is not None:
-        # Possible divide by zero at t=0 during conversion
-        with warnings.catch_warnings(action="ignore"):
-            # FIXME: this does not rescale the time units as expected
-            tu = machine.quantity(t, "NormTime").to("second").to_compact()
-            t = tu.m
-        tunits = tex_unit(tu)
-        axrho.set_xlabel(rf"$t\ [{tunits}]$")
-        axenergy.set_xlabel(rf"$t\ [{tunits}]$")
-    else:
-        axrho.set_xlabel(rf"$t\ [Normalized]$")
-        axenergy.set_xlabel(rf"$t\ [Normalized]$")
 
     axpsit.set_ylabel(r"$\psi_t(t)/\psi_{t,LCFS}$", **LEFT_LABEL_KW)
     axtheta.set_ylabel(r"$\theta(t)\ [rad]$", **LEFT_LABEL_KW)
