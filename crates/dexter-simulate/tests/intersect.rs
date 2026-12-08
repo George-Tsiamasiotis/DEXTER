@@ -6,15 +6,17 @@ mod common;
 
 use crate::common::check_integrated_particle_time_series;
 use approx::*;
+use dexter_common::Interpolation1dType::Cubic;
 use dexter_machine::extract::{POLOIDAL_TEST_NETCDF_PATH, TEST_NETCDF_PATH};
 use dexter_machine::*;
 use dexter_machine::{Interpolation1dType::Akima, Interpolation2dType::Bicubic};
 use dexter_simulate::*;
+use ndarray::Array1;
 use std::path::PathBuf;
 
 #[test]
 #[rustfmt::skip]
-fn gc_toroidal_intersect_uniQ_larC_larB_noP() {
+fn lar_toroidal_intersect_unperturbed() {
     use MagneticFlux::*;
     let lcfs = Toroidal(0.45);
     let qfactor = UnityQfactor::new(lcfs);
@@ -60,7 +62,7 @@ fn gc_toroidal_intersect_uniQ_larC_larB_noP() {
 
 #[test]
 #[rustfmt::skip]
-fn gc_poloidal_intersect_ncdQ_ncdC_ncdB_noP() {
+fn nc_poloidal_intersect_unperturbed() {
     use MagneticFlux::*;
     let path = PathBuf::from(POLOIDAL_TEST_NETCDF_PATH);
     let qfactor = NcQfactorBuilder::new(&path, Akima).build().unwrap();
@@ -108,7 +110,7 @@ fn gc_poloidal_intersect_ncdQ_ncdC_ncdB_noP() {
 
 #[test]
 #[rustfmt::skip]
-fn gc_toroidal_poloidal_equivalence_const_theta() {
+fn toroidal_poloidal_equivalence_const_theta() {
     use MagneticFlux::*;
     use PhaseMethod::Interpolation;
     let path = PathBuf::from(TEST_NETCDF_PATH);
@@ -165,7 +167,7 @@ fn gc_toroidal_poloidal_equivalence_const_theta() {
 
 #[test]
 #[rustfmt::skip]
-fn gc_toroidal_poloidal_equivalence_const_zeta() {
+fn toroidal_poloidal_equivalence_const_zeta() {
     use MagneticFlux::*;
     use PhaseMethod::Interpolation;
     let path = PathBuf::from(TEST_NETCDF_PATH);
@@ -219,4 +221,71 @@ fn gc_toroidal_poloidal_equivalence_const_zeta() {
     assert!(tor_particle.ptheta_values().relative_eq(&pol_particle.ptheta_values(), 1e-8, 1e-5));
     assert!(tor_particle.pzeta_values().relative_eq(&pol_particle.pzeta_values(), 1e-8, 1e-5));
     assert!(tor_particle.energy_values().relative_eq(&pol_particle.energy_values(), 1e-8, 1e-5));
+}
+
+#[test]
+fn lar_toroidal_intersect_time_dependent_mode() {
+    use MagneticFlux::*;
+    let lcfs = Toroidal(0.45);
+    let qfactor = ParabolicQfactor::new(1.1, 4.0, lcfs);
+    let current = LarCurrent;
+    let bfield = LarBfield;
+    let mut machine = MachineBuilder::new(&qfactor, &current, &bfield).build();
+
+    let num = 30;
+    let psits = Array1::linspace(0.0, lcfs.value(), num);
+    let flux_array = MagneticFluxArray::Toroidal(psits.clone());
+    let phase_values = 1e-2 * psits.sqrt();
+    let phi_values = 0.09e-5 * &psits / lcfs.value();
+
+    let (m, n, omega) = (4, 2, 1e-3);
+
+    let mode = ArrayFluteModeBuilder::new(&flux_array, Cubic, m, n, omega)
+        .with_phase_values(phase_values.as_slice().unwrap())
+        .from_phi_values(phi_values.as_slice().unwrap())
+        .build(machine)
+        .unwrap();
+    let perturbation = Perturbation::new(vec![Box::new(mode)]);
+    machine.add_perturbation(&perturbation);
+
+    let initial = InitialConditions::mixed(
+        0.0,
+        lcfs * 0.21,
+        0.0,
+        0.0,
+        -0.2 * machine.psip_last().value(),
+        3e-5,
+    );
+    let solver_params = SolverParams {
+        method: SteppingMethod::EprimeAdaptiveStep {
+            rel_tol: 1e-8,
+            abs_tol: 1e-10,
+        },
+        ..Default::default()
+    };
+
+    let intersect_params =
+        IntersectParams::new(Intersection::ConstEta, 2.0, 5, Directionality::Initial);
+
+    let mut particle = Particle::new(&initial);
+    assert_eq!(
+        particle.initial_conditions().status(),
+        InitialConditionsStatus::Instantiated
+    );
+
+    particle.intersect(machine, &intersect_params, &solver_params);
+
+    assert!(matches!(
+        particle.integration_status(),
+        IntegrationStatus::Intersected
+    ));
+    check_integrated_particle_time_series(&particle);
+    assert_eq!(particle.steps_stored(), 5);
+    assert!(particle.steps_taken() > 5);
+    assert!(particle.energy_rsd().unwrap() > 1e-4);
+    assert!(particle.pzeta_rsd().unwrap() > 1e-4);
+
+    let eprime = particle.eprime_array(n as f64, omega);
+    let eprime_rsd = eprime.std(1.0) / eprime.mean().unwrap();
+    assert!(eprime_rsd < 1e-6);
 }

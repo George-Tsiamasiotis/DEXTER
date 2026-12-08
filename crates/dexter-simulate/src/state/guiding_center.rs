@@ -66,6 +66,10 @@ pub(crate) struct GCState {
     mod_theta: f64,
     mod_zeta: f64,
 
+    /// The angle `η=nζ-ωt` of the transformed system H'.
+    pub(crate) eta: f64,
+    pub(crate) eta_dot: f64,
+
     pub(crate) ptheta: f64,
     pub(crate) pzeta: f64,
     pub(crate) energy: f64,
@@ -227,6 +231,13 @@ impl GCState {
         self.calculate_zeta_dot();
         self.calculate_rho_dot();
         self.calculate_mu_dot();
+
+        if let Some(single) = machine.perturbation().single() {
+            // TODO: maybe cache `n` and `ω` to avoid calling the trait object for a single float
+            let (n, omega) = (single.nf64(), single.omega());
+            self.calculate_etas(n, omega);
+        }
+
         Ok(())
     }
 
@@ -507,6 +518,12 @@ impl GCState {
     fn calculate_mu_dot(&mut self) {
         self.mu_dot = 0.0;
     }
+
+    /// Calculates the angle `η=nζ-ωt` of the transformed system H' and its time derivative.
+    pub(crate) fn calculate_etas(&mut self, n: f64, omega: f64) {
+        self.eta = n * self.zeta - omega * self.t;
+        self.eta_dot = n * self.zeta_dot - omega;
+    }
 }
 
 // ===============================================================================================
@@ -572,6 +589,8 @@ impl Default for GCState {
             mu_dot: f64::NAN,
             mod_theta: f64::NAN,
             mod_zeta: f64::NAN,
+            eta: f64::NAN,
+            eta_dot: f64::NAN,
             ptheta: f64::NAN,
             pzeta: f64::NAN,
             energy: f64::NAN,

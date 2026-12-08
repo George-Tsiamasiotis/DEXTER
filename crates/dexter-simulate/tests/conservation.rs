@@ -57,9 +57,7 @@ fn unperturbed_energy_adaptive() {
         epsilon = 1e-10
     );
 
-    let pzeta = Array1::from(particle.pzeta_values().to_vec());
-    let pzeta_rsd = pzeta.std(1.0) / pzeta.mean().unwrap();
-    assert!(pzeta_rsd.abs() < 1e-11);
+    assert!(particle.pzeta_rsd().unwrap() < 1e-11);
 }
 
 #[test]
@@ -161,6 +159,75 @@ fn axisymmetric_time_independent_modes_pzeta_adaptive() {
     assert!(particle.steps_stored() < 10000);
     assert!(particle.energy_rsd().unwrap() < 1e-8); // scale with rel_tol
     assert!(particle.pzeta_rsd().unwrap() < 1e-8);
+}
+
+#[test]
+fn axisymmetric_time_dependent_modes_pzeta_adaptive() -> Result<(), MachineError> {
+    use MagneticFlux::*;
+    let lcfs = Toroidal(0.05);
+    let qfactor = ParabolicQfactor::new(1.1, 3.9, lcfs);
+    let current = LarCurrent;
+    let bfield = LarBfield;
+    let mut machine = MachineBuilder::new(&qfactor, &current, &bfield).build();
+
+    let flux_array = MagneticFluxArray::Toroidal(Array1::linspace(0.0, lcfs.value(), 50));
+    let phi_array = 3e-5 * flux_array.values().sqrt();
+    let phi_values = phi_array.as_slice().unwrap();
+
+    let (m, n, omega) = (2, 0, 1e-3);
+    let mode = Box::new(
+        ArrayFluteModeBuilder::new(&flux_array, Cubic, m, n, omega)
+            .from_phi_values(phi_values)
+            .with_analytical_threshold_index(3)
+            .build(machine)?,
+    );
+    let perturbation = Perturbation::new(vec![mode]);
+    machine.add_perturbation(&perturbation);
+
+    let solver_params = SolverParams {
+        method: SteppingMethod::PzetaAdaptiveStep {
+            rel_tol: 1e-9,
+            abs_tol: 1e-11,
+        },
+        max_steps: 50_000,
+        ..Default::default()
+    };
+    let initial = InitialConditions::mixed(
+        0.0,
+        lcfs * 0.21,
+        0.0,
+        0.0,
+        -0.2 * machine.psip_last().value(),
+        3e-5,
+    );
+
+    let mut particle = Particle::new(&initial);
+
+    // Make sure its the same particle
+    let mut unperturbed_machine = machine;
+    unperturbed_machine.remove_perturbation();
+    particle.close(unperturbed_machine, 1, &SolverParams::default());
+    assert_relative_eq!(particle.omega_theta().unwrap(), 0.0012874093784357224);
+    assert_relative_eq!(particle.omega_zeta().unwrap(), 0.000224450891391543);
+    assert_relative_eq!(particle.qkinetic().unwrap(), 0.17434306068537728);
+
+    let teval = (0.0, 1e20);
+    particle.integrate(machine, teval, &solver_params);
+    assert_eq!(particle.steps_stored(), solver_params.max_steps);
+
+    let pzeta = Array1::from(particle.pzeta_values().to_vec());
+    // new conserved quantity
+    let eprime = particle.eprime_array(n as f64, omega);
+    let eprime_rsd = eprime.std(1.0) / eprime.mean().unwrap();
+    assert!(eprime_rsd < 1e-7);
+
+    assert!(particle.energy_rsd().unwrap() > 1e-2);
+    assert!(particle.pzeta_rsd().unwrap() < 1e-7);
+
+    let eprime = particle.eprime_array(n as f64, omega);
+    assert_eq!(eprime, -omega * pzeta);
+
+    Ok(())
 }
 
 #[test]
@@ -269,8 +336,7 @@ fn non_axisymmetric_time_dependent_modes_eprime_adaptive() -> Result<(), Machine
     assert!(conserved_rsd < 1e-6);
 
     assert!(particle.energy_rsd().unwrap() > 1e-2); // would be about 1e-7
-    let pzeta_rsd = pzeta.std(1.0) / pzeta.mean().unwrap();
-    assert!(pzeta_rsd.abs() > 1e-2); // ~1e-9 in the unperturbed
+    assert!(particle.pzeta_rsd().unwrap() > 1e-2); // ~1e-9 in the unperturbed
 
     Ok(())
 }

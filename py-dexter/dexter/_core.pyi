@@ -625,6 +625,7 @@ class _PyParticle:
     ) -> None: ...
     def print_caches(self) -> None: ...
     def discard_arrays(self) -> None: ...
+    def eprime_array(self, n: float, omega: float) -> Array1: ...
     def get_array(
         self,
         name: Literal[
@@ -635,6 +636,7 @@ class _PyParticle:
             "zeta_array",
             "rho_array",
             "mu_array",
+            "eta_array",
             "ptheta_array",
             "pzeta_array",
             "energy_array",

@@ -217,6 +217,15 @@ impl PyParticle {
         self.0.mode_cache_misses()
     }
 
+    pub fn eprime_array<'py>(
+        &self,
+        py: Python<'py>,
+        n: f64,
+        omega: f64,
+    ) -> Bound<'py, PyArray1<f64>> {
+        self.0.eprime_array(n, omega).into_pyarray(py)
+    }
+
     #[rustfmt::skip]
     pub fn get_array<'py>(&self, py: Python<'py>, name: &str) -> Result<Bound<'py, PyArray1<f64>>> {
         let values: &[f64] = match name {
@@ -227,6 +236,7 @@ impl PyParticle {
             "zeta_array"   => self.0.zeta_values(),
             "rho_array"    => self.0.rho_values(),
             "mu_array"     => self.0.mu_values(),
+            "eta_array"    => self.0.eta_values(),
             "ptheta_array" => self.0.ptheta_values(),
             "pzeta_array"  => self.0.pzeta_values(),
             "energy_array" => self.0.energy_values(),

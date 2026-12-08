@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.2.8] - DATE
+## [0.2.8] - 08/12/2026
 
 ### Changed
 
@@ -15,10 +15,12 @@
 - Refactor perturbation-related terms on a `PerturbationTerms` struct in `GCState`.
 - Split the electric potential on the integrable and perturbative components in `GCState`.
 - Rename `Perturbation::count` to `Perturbation::len`.
+- Make `pi_mod` a public method.
 
 ### Added
 
 - Add `ArrayFluteMode` type.
+- Add `ConstEta` Poincare intersection surface.
 - Re-implement `NcFluteMode` to me a wrapper around `ArrayFluteMode`
 - Add `GCHamiltonian` methods: `eval_rho_array`, `eval_rho_array_perturbed` and `eval_rho_array_line`.
 - Add `PzetaAdaptiveStep` and `EprimeAdaptiveStep` stepping methods.

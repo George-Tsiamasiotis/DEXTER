@@ -78,7 +78,7 @@ impl std::fmt::Display for DexterError {
                 f,
                 concat!(
                     "[D] Supported intersection options are ",
-                    "'ConstTheta' and 'ConstZeta'",
+                    "'ConstTheta', 'ConstZeta' and 'ConstEta'",
                 )
             ),
             Self::InvalidDirectionality => write!(

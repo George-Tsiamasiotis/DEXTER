@@ -19,6 +19,8 @@ pub enum Intersection {
     ConstTheta,
     /// Defines a surface of xᵢ= ζ.
     ConstZeta,
+    /// Defines a surface of xᵢ=η=nζ-ωt.
+    ConstEta,
 }
 
 /// Defines the method with which Poincare intersections are recorded by taking into consideration
@@ -107,6 +109,7 @@ pub(super) fn intersect(
     let dot0 = match intersect_params.intersection {
         Intersection::ConstTheta => state1.theta_dot.signum(),
         Intersection::ConstZeta => state1.zeta_dot.signum(),
+        Intersection::ConstEta => state1.eta_dot.signum(),
     };
 
     // =============== Main loop
@@ -138,12 +141,14 @@ pub(super) fn intersect(
         let (old_angle, new_angle) = match intersect_params.intersection {
             Intersection::ConstTheta => (state1.theta, state2.theta),
             Intersection::ConstZeta => (state1.zeta, state2.zeta),
+            Intersection::ConstEta => (state1.eta, state2.eta),
         };
 
         // The direction of the current state
         let dot: f64 = match intersect_params.intersection {
             Intersection::ConstTheta => state1.theta_dot,
             Intersection::ConstZeta => state1.zeta_dot,
+            Intersection::ConstEta => state1.eta_dot,
         };
         #[expect(clippy::float_cmp, reason = "sign check")]
         let direction_cond = match intersect_params.directionality {
@@ -267,6 +272,26 @@ pub(crate) fn calculate_mod_state1(state1: &GCState, intersection: &Intersection
             mod_state1.rho_dot = drho_dzeta;
             mod_state1.mu_dot = dmu_dzeta;
         }
+        Intersection::ConstEta => {
+            let inv = 1.0 / state1.eta_dot;
+            let dpsit_deta = inv * state1.psit_dot;
+            let dpsip_deta = inv * state1.psip_dot;
+            let dtheta_deta = inv * state1.theta_dot;
+            let dzeta_deta = inv * state1.zeta_dot;
+            let dt_deta = inv;
+            let drho_deta = inv * state1.rho_dot;
+            let dmu_deta = inv * state1.mu_dot;
+
+            mod_state1.t = state1.eta;
+            mod_state1.eta = state1.t;
+            mod_state1.psit_dot = dpsit_deta;
+            mod_state1.psip_dot = dpsip_deta;
+            mod_state1.theta_dot = dtheta_deta;
+            mod_state1.zeta_dot = dzeta_deta;
+            mod_state1.eta_dot = dt_deta;
+            mod_state1.rho_dot = drho_deta;
+            mod_state1.mu_dot = dmu_deta;
+        }
     }
     mod_state1
 }
@@ -287,33 +312,35 @@ pub(crate) fn calculate_mod_step(state1: &GCState, intersect_params: &IntersectP
     } else {
         0.0
     };
-    match intersect_params.intersection {
-        Intersection::ConstTheta => surface_angle - (state1.theta + pole).rem_euclid(TAU) + pole,
-        Intersection::ConstZeta => surface_angle - (state1.zeta + pole).rem_euclid(TAU) + pole,
-    }
+    let angle = match intersect_params.intersection {
+        Intersection::ConstTheta => state1.theta,
+        Intersection::ConstZeta => state1.zeta,
+        Intersection::ConstEta => state1.eta,
+    };
+    surface_angle - (angle + pole).rem_euclid(TAU) + pole
 }
 
 /// Performs 1 step on the modified system (6) to calculate `mod_state2`, which sits exactly on the
 /// intersection surface, **but corresponds to the modified system**.
 pub(crate) fn calculate_mod_state2(
-    objects: Machine,
+    machine: Machine,
     mod_state1: &GCState,
     dtau: f64,
     mod_caches: &mut IntegrationCaches,
 ) -> Result<GCState, SimulationError> {
     let mut mod_stepper = Stepper::new(mod_state1);
-    mod_stepper.start(dtau, objects, mod_caches)?;
+    mod_stepper.start(dtau, machine, mod_caches)?;
     // NOTE: This is equivalent to adjusting the step-size for the modified system.
     {
         mod_stepper.weights = mod_state1.dots();
     }
-    mod_stepper.next_state(dtau, objects, mod_caches)
+    mod_stepper.next_state(dtau, machine, mod_caches)
 }
 
 /// Calculates the state of the original system exactly on the intersection surface, by converting
 /// `mod_state2` back on the original system.
 pub(crate) fn calculate_intersection_state(
-    objects: Machine,
+    machine: Machine,
     mod_state2: &GCState,
     intersect_params: &IntersectParams,
     mod_caches: &mut IntegrationCaches,
@@ -321,43 +348,28 @@ pub(crate) fn calculate_intersection_state(
     let mut intersection_state = mod_state2.clone();
     match intersect_params.intersection {
         Intersection::ConstTheta => {
-            let inv = 1.0;
-            let dpsit_dt = inv * mod_state2.psit_dot;
-            let dpsip_dt = inv * mod_state2.psip_dot;
-            let dt_dt = inv;
-            let dzeta_dt = inv * mod_state2.zeta_dot;
-            let drho_dt = inv * mod_state2.rho_dot;
-            let dmu_dt = inv * mod_state2.mu_dot;
-
             intersection_state.t = mod_state2.theta;
             intersection_state.theta = mod_state2.t;
-            intersection_state.psit_dot = dpsit_dt;
-            intersection_state.psip_dot = dpsip_dt;
-            intersection_state.theta_dot = dt_dt;
-            intersection_state.zeta_dot = dzeta_dt;
-            intersection_state.rho_dot = drho_dt;
-            intersection_state.mu_dot = dmu_dt;
         }
         Intersection::ConstZeta => {
-            let inv = 1.0;
-            let dpsit_dt = inv * mod_state2.psit_dot;
-            let dpsip_dt = inv * mod_state2.psip_dot;
-            let dtheta_dt = inv * mod_state2.theta_dot;
-            let dt_dt = inv;
-            let drho_dt = inv * mod_state2.rho_dot;
-            let dmu_dt = inv * mod_state2.mu_dot;
-
             intersection_state.t = mod_state2.zeta;
             intersection_state.zeta = mod_state2.t;
-            intersection_state.psit_dot = dpsit_dt;
-            intersection_state.psip_dot = dpsip_dt;
-            intersection_state.theta_dot = dtheta_dt;
-            intersection_state.zeta_dot = dt_dt;
-            intersection_state.rho_dot = drho_dt;
-            intersection_state.mu_dot = dmu_dt;
+        }
+        Intersection::ConstEta => {
+            // The dynamical variable `ζ` must be correctly updated by the desired `η` angle.
+            let t = mod_state2.eta;
+            let eta = mod_state2.t;
+            let (n, omega) = match machine.perturbation().single() {
+                Some(single) => (single.nf64(), single.omega()),
+                _ => (0.0, 0.0),
+            };
+            let zeta = (eta + omega * t) / n;
+
+            intersection_state.t = t;
+            intersection_state.zeta = zeta;
         }
     };
-    intersection_state.into_evaluated(objects, mod_caches)
+    intersection_state.into_evaluated(machine, mod_caches)
 }
 
 /// Checks when an angle has intersected with the surface at `angle`
@@ -379,6 +391,7 @@ fn check_mapping_accuracy(evolution: &Evolution, intersection: &Intersection) ->
     let intersections_array = match *intersection {
         Intersection::ConstZeta => &evolution.zeta,
         Intersection::ConstTheta => &evolution.theta,
+        Intersection::ConstEta => &evolution.eta,
     };
     _check_mapping_accuracy(intersections_array)
 }
