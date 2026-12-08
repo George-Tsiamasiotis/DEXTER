@@ -343,7 +343,7 @@ Initial conditions set in the $(t, \psi_t, \theta, \zeta, P_\zeta, \mu)$ space.
 Initial conditions set in the $(t, \psi_p, \theta, \zeta, P_\zeta, \mu)$ space.
 """
 
-Intersection: TypeAlias = Literal["ConstZeta", "ConstTheta"]
+Intersection: TypeAlias = Literal["ConstZeta", "ConstTheta", "ConstEta"]
 r""" Defines the surface of the Poincare section.
 
 # ConstTheta
@@ -351,6 +351,9 @@ Defines a surface of $\theta = const$.
 
 # ConstZeta
 Defines a surface of $\zeta = const$.
+
+# ConstEta
+Defines a surface of $\eta = n\zeta - \omega t = const$.
 """
 
 Directionality: TypeAlias = Literal["Initial", "Both", "DotPositive", "DotNegative"]

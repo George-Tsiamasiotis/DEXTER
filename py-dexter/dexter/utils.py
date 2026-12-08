@@ -39,6 +39,13 @@ def set_num_threads(num: int):
 # ================================================================================================
 
 
+def pi_mod(arr: Array1) -> Array1:
+    """Mods an angle time series in the interval [-π, π]."""
+    a: Array1 = np.mod(arr, 2 * np.pi)
+    a = a - 2 * np.pi * (a > np.pi)
+    return a
+
+
 def prepare_contour_levels(levels: Array1 | list[float]) -> Array1:
     r"""Prepares a 1D array to be passed to `plt.contour`.
 

@@ -57,3 +57,10 @@ To get the number of threads available on your system, use [`get_max_threads`][d
     options:
       heading_level: 3
       show_source: true
+
+## Misc
+
+::: dexter.utils.pi_mod
+    options:
+      heading_level: 3
+      show_source: true

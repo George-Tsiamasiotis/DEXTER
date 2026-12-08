@@ -12,7 +12,7 @@ pub use intersect::{Directionality, IntersectParams, Intersection};
 
 // ===============================================================================================
 
-use ndarray::ArrayView1;
+use ndarray::{Array1, ArrayView1};
 use rsl_interpolation::{Accelerator, Accelerator2d};
 use std::time::Duration;
 
@@ -497,6 +497,17 @@ impl Particle {
         })
     }
 
+    /// Calculates the new energy `E'=nE-ωPζ`.
+    ///
+    /// This quantity only makes sense if the integration was performed in the presence of a single,
+    /// time-dependent mode where `E'` is the new constant of motion.
+    #[must_use]
+    pub fn eprime_array(&self, n: f64, omega: f64) -> Array1<f64> {
+        let energy = Array1::from_vec(self.energy_values().to_vec());
+        let pzeta = Array1::from_vec(self.pzeta_values().to_vec());
+        n * energy - omega * pzeta
+    }
+
     /// Returns the particle's [`EnergyPzetaPosition`].
     #[must_use]
     pub fn energy_pzeta_position(&self) -> EnergyPzetaPosition {
@@ -604,6 +615,7 @@ impl Particle {
     f64_slice_getter!(zeta_values, evolution.zeta_values(), zeta);
     f64_slice_getter!(rho_values, evolution.rho_values(), rho);
     f64_slice_getter!(mu_values, evolution.mu_values(), mu);
+    f64_slice_getter!(eta_values, evolution.eta_values(), eta);
     f64_slice_getter!(pzeta_values, evolution.pzeta_values(), pzeta);
     f64_slice_getter!(ptheta_values, evolution.ptheta_values(), ptheta);
     f64_slice_getter!(energy_values, evolution.energy_values(), energy);

@@ -38,8 +38,9 @@ from dexter.simulate.particle import Particle
 from dexter.simulate.queue import Queue
 from dexter.comspace.gc_hamiltonian import GCHamiltonian
 from dexter._utils import tex_unit
+from dexter.utils import pi_mod
 from dexter.machine.plot import _resolve_magnetic_flux_kind
-from dexter.types import ArrayShape, Locator, Array1
+from dexter.types import ArrayShape, Locator
 
 TAU = 2 * np.pi
 PI = np.pi
@@ -534,7 +535,7 @@ def plot_pzeta_poincare(
     for i, p in enumerate(queue.particles()):
         if p.steps_stored == 0:
             continue
-        angle_array = _pi_mod(p._r.get_array(array_name))
+        angle_array = pi_mod(p._r.get_array(array_name))
         pzeta_array = p.pzeta_array / machine.psip_last.value
         ax.plot(
             angle_array,
@@ -559,6 +560,10 @@ def plot_pzeta_poincare(
     ax.margins(0)
     ax.set_xlabel(xlabel)
     ax.set_ylabel(r"$P_\zeta/\psi_{p,LCFS}$")
+    ax.set_xticks(
+        np.linspace(-np.pi, np.pi, 5),
+        [r"$-\pi$", r"$-\pi/2$", r"$0$", r"$\pi/2$", r"$\pi$"],
+    )
 
     if show:
         plt.show()
@@ -658,10 +663,3 @@ def plot_rz_poincare(
         plt.show()
 
     return fig, ax
-
-
-def _pi_mod(arr: Array1) -> Array1:
-    """Mods an angle time series in the interval [-π, π]."""
-    a: Array1 = np.mod(arr, 2 * np.pi)
-    a = a - 2 * np.pi * (a > np.pi)
-    return a

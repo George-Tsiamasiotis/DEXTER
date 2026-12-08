@@ -9,6 +9,7 @@ object to be up-to-date.
 
 from dexter.machine.machine import Machine
 from dexter.comspace.gc_hamiltonian import CriticalPoint
+from dexter.machine.modes import ModeObject
 from dexter.simulate.initial import InitialConditions
 from dexter.simulate.params import SolverParams, IntersectParams
 
@@ -531,6 +532,36 @@ class Particle(_ReprStrImpl, _RustTypeWrapper):
         r"""Discards the time series arrays."""
         self._r.discard_arrays()
 
+    def eprime_array(
+        self,
+        /,
+        mode: ModeObject | None = None,
+        n: float | None = None,
+        omega: float | None = None,
+    ) -> Array1:
+        r"""Calculates the new energy $E'=nE-\omega P_\zeta$.
+
+        This quantity only makes sense if the integration was performed in the presence of a single,
+        time-dependent mode where $E'$ is the new constant of motion.
+
+        The arguments to this method must be either `mode`, or `n` **and** `omega`.
+
+        Parameters
+        ----------
+        mode
+            The mode object from which to pull the $n$ and $\omega$ parameters.
+        n
+            The mode's $n$ parameter.
+        omega
+            The mode's $\omega$ parameter.
+        """
+        if isinstance(mode, ModeObject):
+            n, omega = mode.n, mode.omega
+        elif (n is None) or (omega is None):
+            raise ValueError("Either 'mode', or 'n' and 'omega' must be passed")
+
+        return self._r.eprime_array(n, omega)
+
     @property
     def flux_cache_hits(self) -> int:
         return self._r.flux_cache_hits
@@ -582,6 +613,10 @@ class Particle(_ReprStrImpl, _RustTypeWrapper):
     @property
     def mu_array(self) -> Array1:
         return self._r.get_array("mu_array")
+
+    @property
+    def eta_array(self) -> Array1:
+        return self._r.get_array("eta_array")
 
     @property
     def ptheta_array(self) -> Array1:

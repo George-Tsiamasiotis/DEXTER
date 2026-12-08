@@ -21,6 +21,8 @@ pub(crate) struct Evolution {
     pub(crate) theta: Vec<f64>,
     /// The `ζ` time-series.
     pub(crate) zeta: Vec<f64>,
+    /// The angle `η=nζ-ωt` of the transformed system H'.
+    pub(crate) eta: Vec<f64>,
     /// The `ρ` time-series.
     pub(crate) rho: Vec<f64>,
     /// The `μ` time-series. At the moment, `dμ/dt` is hardcoded to 0, but we treat it as a
@@ -59,9 +61,13 @@ impl Evolution {
         self.ptheta.push(state.ptheta);
         self.pzeta.push(state.pzeta);
         self.energy.push(state.energy);
+
+        if state.eta.is_finite() {
+            self.eta.push(state.eta);
+        }
     }
 
-    /// Shrinks the vecs and calculates the final energy variance.
+    /// Shrinks the vecs.
     pub(crate) fn finish(&mut self) {
         self.t.shrink_to_fit();
         self.psit.shrink_to_fit();
@@ -70,6 +76,7 @@ impl Evolution {
         self.zeta.shrink_to_fit();
         self.rho.shrink_to_fit();
         self.mu.shrink_to_fit();
+        self.eta.shrink_to_fit();
         self.ptheta.shrink_to_fit();
         self.pzeta.shrink_to_fit();
         self.energy.shrink_to_fit();
@@ -85,6 +92,7 @@ impl Evolution {
             &mut self.zeta,
             &mut self.rho,
             &mut self.mu,
+            &mut self.eta,
             &mut self.ptheta,
             &mut self.pzeta,
             &mut self.energy,
@@ -104,6 +112,7 @@ impl Evolution {
     f64_slice_getter!(zeta_values, zeta, zeta);
     f64_slice_getter!(rho_values, rho, rho);
     f64_slice_getter!(mu_values, mu, mu);
+    f64_slice_getter!(eta_values, eta, eta);
     f64_slice_getter!(ptheta_values, ptheta, ptheta);
     f64_slice_getter!(pzeta_values, pzeta, pzeta);
     f64_slice_getter!(energy_values, energy, energy);

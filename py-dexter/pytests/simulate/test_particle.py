@@ -113,6 +113,8 @@ def test_getters(lar_machine: dex.Machine):
     assert len(particle.ptheta_array) == particle.steps_stored
     assert len(particle.pzeta_array) == particle.steps_stored
     assert len(particle.energy_array) == particle.steps_stored
+    assert len(particle.eprime_array(n=0, omega=0)) == particle.steps_stored
+    assert len(particle.eta_array) == 0
     particle.discard_arrays()
     assert len(particle.t_array) == 0
     particle.__str__()

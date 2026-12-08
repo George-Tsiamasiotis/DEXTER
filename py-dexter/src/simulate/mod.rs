@@ -92,6 +92,7 @@ impl PyIntersectParams {
         let intersection = match intersection.to_lowercase().as_str() {
             "consttheta" => Intersection::ConstTheta,
             "constzeta" => Intersection::ConstZeta,
+            "consteta" => Intersection::ConstEta,
             _ => return Err(PyErr::from(DexterError::InvalidIntersection)),
         };
         let directionality = match directionality.to_lowercase().as_str() {
