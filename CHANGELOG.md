@@ -1,6 +1,24 @@
 # Changelog
 
-## [0.2.8] - 08/12/2026
+## [0.2.9] - <!-- TODO: -->
+
+### Changed
+
+- Change `Geometry::rlast` to return `Option<f64>` instead of `f64`.
+- Change `NcQfactor` to return an error if neither flux is found.
+
+### Added
+
+- Add `check_netcdf` binary.
+
+### Removed
+
+- Remove `Geometry::eval_jacobian` method.
+- Remove non-essential fields from `falcon_to_dexter` script.
+- Remove all kinds of padding from `falcon_to_dexter`.
+
+
+## [0.2.8] - 2026/12/08
 
 ### Changed
 
@@ -43,3 +61,4 @@
 - Remove `InitialConditions::ensure_finalized` method.
 
 [0.2.8]: https://github.com/George-Tsiamasiotis/DEXTER/releases/tag/v0.2.8
+[0.2.9]: https://github.com/George-Tsiamasiotis/DEXTER/releases/tag/v0.2.9

@@ -258,7 +258,7 @@ class Machine:
             raise AttributeError("`zaxis` is not defined")
 
     @property
-    def rgeo(self) -> float:
+    def rgeo(self) -> float | None:
         if self.geometry is not None:
             return self.geometry.rgeo
         else:

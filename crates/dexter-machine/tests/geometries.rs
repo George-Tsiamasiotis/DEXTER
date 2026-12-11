@@ -17,7 +17,7 @@ fn lar_geometry() {
     let machine_type: MachineType = geometry.machine_type();
     let baxis: f64 = geometry.baxis();
     let raxis: f64 = geometry.raxis();
-    let rlast: f64 = geometry.rlast();
+    let rlast: f64 = geometry.rlast().unwrap();
     let psit_last: MagneticFlux = geometry.psit_last();
     let rlab_last: Array1<f64> = geometry.rlab_last();
     let zlab_last: Array1<f64> = geometry.zlab_last();
@@ -56,14 +56,6 @@ fn lar_geometry() {
         geometry.eval_zlab(psip, theta, acc2),
         Err(EvalError::UndefinedEvaluation(..))
     ));
-    assert!(matches!(
-        geometry.eval_jacobian(psi, theta, acc2),
-        Err(EvalError::UndefinedEvaluation(..))
-    ));
-    assert!(matches!(
-        geometry.eval_jacobian(psip, theta, acc2),
-        Err(EvalError::UndefinedEvaluation(..))
-    ));
 }
 
 #[test]
@@ -87,7 +79,7 @@ fn nc_geometry() {
     let raxis: f64 = geometry.raxis();
     let zaxis: f64 = geometry.zaxis();
     let rgeo: f64 = geometry.rgeo();
-    let rlast: f64 = geometry.rlast();
+    let rlast: Option<f64>= geometry.rlast();
     let shape: (usize, usize) = geometry.shape();
     let psit_state: FluxCoordinateState = geometry.psit_state();
     let psip_state: FluxCoordinateState = geometry.psip_state();
@@ -96,10 +88,9 @@ fn nc_geometry() {
     let psit_array: &[f64] = geometry.psit_values().unwrap();
     let psip_array: &[f64] = geometry.psip_values().unwrap();
     let theta_array: &[f64] = geometry.theta_values();
-    let r_array: &[f64] = geometry.r_values();
+    let r_array: Option<&[f64]> = geometry.r_values();
     let rlab_array: ArrayView2<f64> = geometry.rlab_array();
     let zlab_array: ArrayView2<f64> = geometry.rlab_array();
-    let jacobian_array: ArrayView2<f64> = geometry.jacobian_array().unwrap();
     let rlab_last: Array1<f64> = geometry.rlab_last();
     let zlab_last: Array1<f64> = geometry.zlab_last();
 
@@ -118,6 +109,4 @@ fn nc_geometry() {
     assert!(geometry.eval_rlab(psip, theta, acc2).unwrap().is_finite());
     assert!(geometry.eval_zlab(psit, theta, acc2).unwrap().is_finite());
     assert!(geometry.eval_zlab(psip, theta, acc2).unwrap().is_finite());
-    assert!(geometry.eval_jacobian(psit, theta, acc2).unwrap().is_finite());
-    assert!(geometry.eval_jacobian(psip, theta, acc2).unwrap().is_finite());
 }

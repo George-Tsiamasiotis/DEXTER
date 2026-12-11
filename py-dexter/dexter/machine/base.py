@@ -150,9 +150,10 @@ class Geometry(_ReprStrImpl):
     zaxis
         The vertical position of the magnetic axis in $[m]$.
     rgeo
-        The horizontal position of the geometric axis (device major radius) in $[m]$.
+        The horizontal position of the geometric axis (device major radius) in $[m]$. May not exist in the
+        netCDF file.
     rlast
-        The $r$ coordinate's value at the last closed flux surface in $[m]$.
+        The $r$ coordinate's value at the last closed flux surface in $[m]$. May not exist in the netCDF file.
     rlab_last
         The last $R$ values that correspond to the device's last closed flux surface, in $[m]$.
     zlab_last
@@ -164,7 +165,6 @@ class Geometry(_ReprStrImpl):
     raxis: float
     zaxis: float
     rgeo: float
-    rlast: float
     # `psit_last` and `psip_last` must be defined on the children classes
 
     def __init__(self) -> None:
@@ -172,13 +172,18 @@ class Geometry(_ReprStrImpl):
         self.raxis = self._r.raxis
         self.zaxis = self._r.zaxis
         self.rgeo = self._r.rgeo
-        self.rlast = self._r.rlast
         self._eval_r = _flux_eval_wrap1d(self._r.eval_r)
         self._eval_psit_of_r = np.vectorize(self._r.eval_psit_of_r)
         self._eval_psip_of_r = np.vectorize(self._r.eval_psip_of_r)
         self._eval_rlab = _flux_eval_wrap2d(self._r.eval_rlab)
         self._eval_zlab = _flux_eval_wrap2d(self._r.eval_zlab)
-        self._eval_jacobian = _flux_eval_wrap2d(self._r.eval_jacobian)
+
+    @property
+    def rlast(self) -> float:
+        if self._r.rlast is not None:
+            return self._r.rlast
+        else:
+            raise AttributeError("`rlast` is not defined")
 
     @property
     def rlab_last(self) -> Array1:
@@ -221,15 +226,6 @@ class Geometry(_ReprStrImpl):
     ) -> Array:
         r"""Calculates $Z(\psi, \theta)$, where $Z$ in $[m]$."""
         return self._eval_zlab(theta, psit, psip)[()]
-
-    def eval_jacobian(
-        self,
-        theta: ArrayLike,
-        psit: ArrayLike | None = None,
-        psip: ArrayLike | None = None,
-    ) -> Array | None:
-        r"""Calculates the Jacobian $J(\psi, \theta)$."""
-        return self._eval_jacobian(theta, psit, psip)[()]
 
 
 class Qfactor(_ReprStrImpl):

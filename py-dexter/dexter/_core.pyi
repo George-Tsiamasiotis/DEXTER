@@ -83,7 +83,7 @@ class _PyGeometry:  # Trait and all possible getters
     raxis: float
     zaxis: float
     rgeo: float
-    rlast: float
+    rlast: float | None
     path: str
     netcdf_version: str
     interp1d_type: Interpolation1dType
@@ -109,14 +109,13 @@ class _PyGeometry:  # Trait and all possible getters
     def eval_psip_of_r(self, r: float) -> float: ...
     def eval_rlab(self, theta: float, psit: float, psip: float) -> float: ...
     def eval_zlab(self, theta: float, psit: float, psip: float) -> float: ...
-    def eval_jacobian(self, theta: float, psit: float, psip: float) -> float: ...
     def get_array(
         self,
         name: Literal["theta_array", "r_array", "psit_array", "psip_array"],
     ) -> Array1 | None: ...
     def get_array2d(
         self,
-        name: Literal["rlab_array", "zlab_array", "jacobian_array"],
+        name: Literal["rlab_array", "zlab_array"],
     ) -> Array2 | None: ...
     @override
     def __repr__(self) -> str: ...

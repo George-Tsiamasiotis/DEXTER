@@ -138,7 +138,7 @@ impl PyGeometry {
     }
 
     #[getter]
-    pub fn rlast(&self) -> f64 {
+    pub fn rlast(&self) -> Option<f64> {
         self.inner().rlast()
     }
 
@@ -163,11 +163,6 @@ impl PyGeometry {
     pub fn eval_zlab(&self, theta: f64, psit: f64, psip: f64) -> Result<f64> {
         let flux = flux_from_params(psit, psip);
         Ok(self.inner().eval_zlab(flux, theta, &mut Accelerator2d::new())?)
-    }
-
-    pub fn eval_jacobian(&self, theta: f64, psit: f64, psip: f64) -> Result<f64> {
-        let flux = flux_from_params(psit, psip);
-        Ok(self.inner().eval_jacobian(flux, theta, &mut Accelerator2d::new())?)
     }
 
     #[getter]
@@ -240,7 +235,10 @@ impl PyGeometry {
         let geometry = self.nc()?;
         let values: &[f64] = match name {
             "theta_array" => geometry.theta_values(),
-            "r_array" => geometry.r_values(),
+            "r_array" => match geometry.r_values() {
+                Some(values) => values,
+                None => return Ok(None),
+            },
             "psit_array" => match geometry.psit_values() {
                 Some(values) => values,
                 None => return Ok(None),
@@ -268,10 +266,6 @@ impl PyGeometry {
         let view = match name {
             "rlab_array" => geometry.rlab_array(),
             "zlab_array" => geometry.zlab_array(),
-            "jacobian_array" => match geometry.jacobian_array() {
-                Some(array) => array,
-                None => return Ok(None),
-            },
             _ => {
                 return Err(DexterError::AttributeError {
                     obj: "NcGeometry".into(),

@@ -39,44 +39,30 @@ pub mod netcdf_fields {
     pub const NC_PSIT_NORM: &str = "psit_norm";
     /// The poloidal flux `ψp` in **Normalized Units**.
     pub const NC_PSIP_NORM: &str = "psip_norm";
-    /// The radial coordinate `r` in **Normalized Units**.
-    pub const NC_R_NORM: &str = "r_norm";
     /// The poloidal mode numbers `m`.
     pub const NC_M_MODES: &str = "m";
     /// The toroidal mode numbers `n`.
     pub const NC_N_MODES: &str = "n";
-    /// The toroidal flux `ψt` in **\[Tm\]**.
-    pub const NC_PSIT: &str = "psit";
-    /// The poloidal flux `ψp` in **\[Tm\]**.
-    pub const NC_PSIP: &str = "psip";
-    /// The radial coordinate `r` in **\[m\]**.
-    pub const NC_R: &str = "r";
 
     // ================ 1D Variables ================
 
     /// The safety factor `q(ψ)`.
     pub const NC_Q: &str = "q";
-    /// The covariant toroidal plasma current `g(ψ)` in **\[Tm\]**.
-    pub const NC_G: &str = "g";
-    /// The covariant poloidal plasma current `I(ψ)` in **\[Tm\]**.
-    pub const NC_I: &str = "i";
     /// The covariant toroidal plasma current `g(ψ)` in **Normalized Units**.
     pub const NC_G_NORM: &str = "g_norm";
     /// The covariant poloidal plasma current `I(ψ)` in **Normalized Units**.
     pub const NC_I_NORM: &str = "i_norm";
+    /// The radial coordinate `r` in **\[m\]**.
+    pub const NC_R: &str = "r";
 
     // ================ 2D Variables ================
 
-    /// The magnetic field strength `B(ψ, θ)` in **\[T\]**.
-    pub const NC_B: &str = "b";
     /// The magnetic field strength in `B(ψ, θ)` in **Normalized Units**.
     pub const NC_B_NORM: &str = "b_norm";
     /// The `R` coordinate with respect to boozer coordinates `R(ψ, θ)` in **\[m\]**.
     pub const NC_RLAB: &str = "rlab";
     /// The `Z` coordinate with respect to boozer coordinates `Z(ψ, θ)` in **\[m\]**.
     pub const NC_ZLAB: &str = "zlab";
-    /// The VMEC to Boozer Jacobian `J(ψ, θ)` in **\[ m/T \]**.
-    pub const NC_JACOBIAN: &str = "jacobian";
 
     // ================ 3D Variables ================
 
@@ -506,16 +492,11 @@ mod test {
         array_1d::<f64>(&file, NC_THETA).unwrap();
         array_1d::<f64>(&file, NC_PSIP_NORM).unwrap();
         array_1d::<f64>(&file, NC_PSIT_NORM).unwrap();
-        array_1d::<f64>(&file, NC_R_NORM).unwrap();
         array_1d::<i64>(&file, NC_M_MODES).unwrap();
         array_1d::<i64>(&file, NC_N_MODES).unwrap();
-        array_1d::<f64>(&file, NC_PSIP).unwrap();
-        array_1d::<f64>(&file, NC_PSIT).unwrap();
         array_1d::<f64>(&file, NC_R).unwrap();
 
         array_1d::<f64>(&file, NC_Q).unwrap();
-        array_1d::<f64>(&file, NC_G).unwrap();
-        array_1d::<f64>(&file, NC_I).unwrap();
         array_1d::<f64>(&file, NC_G_NORM).unwrap();
         array_1d::<f64>(&file, NC_I_NORM).unwrap();
     }
@@ -524,11 +505,9 @@ mod test {
     fn netcdf_all_2d_arrays_extraction() {
         let file = open_test_file();
 
-        array_2d::<f64>(&file, NC_B).unwrap();
         array_2d::<f64>(&file, NC_B_NORM).unwrap();
         array_2d::<f64>(&file, NC_RLAB).unwrap();
         array_2d::<f64>(&file, NC_ZLAB).unwrap();
-        array_2d::<f64>(&file, NC_JACOBIAN).unwrap();
     }
 
     #[test]

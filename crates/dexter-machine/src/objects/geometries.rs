@@ -98,12 +98,12 @@ impl Geometry for LarGeometry {
         0.0
     }
 
-    fn rlast(&self) -> f64 {
-        self.rlast
-    }
-
     fn rgeo(&self) -> f64 {
         self.raxis
+    }
+
+    fn rlast(&self) -> Option<f64> {
+        Some(self.rlast)
     }
 
     fn eval_r(&self, flux: MagneticFlux, _: &mut Accelerator) -> Result<f64, EvalError> {
@@ -163,17 +163,6 @@ impl Geometry for LarGeometry {
                 "Z(ψp, θ) (defined through q)".into(),
             )),
         }
-    }
-
-    fn eval_jacobian(
-        &self,
-        flux: MagneticFlux,
-        _: f64,
-        _: &mut Accelerator2d,
-    ) -> Result<f64, EvalError> {
-        debug_assert_non_negative_flux!(flux);
-        let msg = format!("J({}, θ) (defined through q, g, I and B)", flux.symbol());
-        Err(EvalError::UndefinedEvaluation(msg))
     }
 
     fn rlab_last(&self) -> Array1<f64> {
@@ -298,7 +287,7 @@ pub struct NcGeometry {
     psip: FluxCoordinateArray,
 
     /// The radial coordinate r in [m].
-    r_values: Box<[f64]>,
+    r_values: Option<Box<[f64]>>,
     /// The `r(ψt)` interpolator.
     r_of_psit_interp: Option<DynInterpolator>,
     /// The `r(ψp)` interpolator.
@@ -321,13 +310,6 @@ pub struct NcGeometry {
     zlab_of_psit_interp: Option<DynInterpolator2d>,
     /// `Z(ψp, θ)` interpolator.
     zlab_of_psip_interp: Option<DynInterpolator2d>,
-
-    /// The VMEC output to Boozer Jacobian in [m/T], flattened in F order.
-    jacobian_values_fortran_flat: Option<Box<[f64]>>,
-    /// `J(ψt, θ)` interpolator.
-    jacobian_of_psit_interp: Option<DynInterpolator2d>,
-    /// `J(ψp, θ)` interpolator.
-    jacobian_of_psip_interp: Option<DynInterpolator2d>,
 }
 
 /// Creation.
@@ -336,7 +318,7 @@ impl NcGeometry {
     pub(crate) fn build(builder: NcGeometryBuilder) -> Result<Self, MachineError> {
         use crate::extract;
         use crate::extract::netcdf_fields::{NC_BAXIS, NC_RAXIS, NC_RGEO, NC_ZAXIS};
-        use crate::extract::netcdf_fields::{NC_JACOBIAN, NC_R, NC_RLAB, NC_THETA, NC_ZLAB};
+        use crate::extract::netcdf_fields::{NC_R, NC_RLAB, NC_THETA, NC_ZLAB};
 
         // Make path absolute for display purposes.
         let path = std::path::absolute(builder.path)?;
@@ -351,25 +333,32 @@ impl NcGeometry {
         let raxis: f64 = extract::scalar(&file, NC_RAXIS)?;
         let zaxis: f64 = extract::scalar(&file, NC_ZAXIS)?;
         let rgeo: f64 = extract::scalar(&file, NC_RGEO)?;
-        let r_values = extract::array_1d(&file, NC_R)?.to_vec();
         let rlab_values_fortran_flat = extract::array_2d(&file, NC_RLAB)?
             .flatten_with_order(ColumnMajor)
             .to_vec();
         let zlab_values_fortran_flat = extract::array_2d(&file, NC_ZLAB)?
             .flatten_with_order(ColumnMajor)
             .to_vec();
-        let jacobian_values_fortran_flat = extract::array_2d(&file, NC_JACOBIAN)
-            .map(|array| array.flatten_with_order(ColumnMajor).to_vec())
-            .ok();
+
+        // Optional fields
+        let r_values = extract::array_1d(&file, NC_R)
+            .ok()
+            .map(|array| array.to_vec());
 
         // Create interpolators, if possible
         use FluxCoordinateState::Good;
         let r_of_psit_interp = match psit.state() {
-            Good => make_interp(builder.interp1d_type, psit.uvalues(), &r_values).ok(),
+            Good => match r_values.as_ref() {
+                Some(r_values) => make_interp(builder.interp1d_type, psit.uvalues(), r_values).ok(),
+                None => None,
+            },
             _ => None,
         };
         let r_of_psip_interp = match psip.state() {
-            Good => make_interp(builder.interp1d_type, psip.uvalues(), &r_values).ok(),
+            Good => match r_values.as_ref() {
+                Some(r_values) => make_interp(builder.interp1d_type, psip.uvalues(), r_values).ok(),
+                None => None,
+            },
             _ => None,
         };
 
@@ -377,11 +366,17 @@ impl NcGeometry {
         // If `r` exists, then it is guaranteed it's in increasing order.
         let psit_of_r_interp = match psit.state() {
             FluxCoordinateState::NoValues => None,
-            _ => make_interp(builder.interp1d_type, &r_values, psit.uvalues()).ok(),
+            _ => match r_values.as_ref() {
+                Some(r_values) => make_interp(builder.interp1d_type, r_values, psit.uvalues()).ok(),
+                None => None,
+            },
         };
         let psip_of_r_interp = match psip.state() {
             FluxCoordinateState::NoValues => None,
-            _ => make_interp(builder.interp1d_type, &r_values, psip.uvalues()).ok(),
+            _ => match r_values.as_ref() {
+                Some(r_values) => make_interp(builder.interp1d_type, r_values, psip.uvalues()).ok(),
+                None => None,
+            },
         };
 
         let rlab_of_psit_interp = match psit.state() {
@@ -426,19 +421,6 @@ impl NcGeometry {
             _ => None,
         };
 
-        let jacobian_of_psit_interp = match psit.state() {
-            Good => jacobian_values_fortran_flat.as_ref().and_then(|values| {
-                make_interp2d(builder.interp2d_type, psit.uvalues(), &theta_values, values).ok()
-            }),
-            _ => None,
-        };
-        let jacobian_of_psip_interp = match psip.state() {
-            Good => jacobian_values_fortran_flat.as_ref().and_then(|values| {
-                make_interp2d(builder.interp2d_type, psip.uvalues(), &theta_values, values).ok()
-            }),
-            _ => None,
-        };
-
         Ok(Self {
             netcdf_version,
             path,
@@ -451,7 +433,7 @@ impl NcGeometry {
             raxis,
             zaxis,
             rgeo,
-            r_values: r_values.into_boxed_slice(),
+            r_values: r_values.map(Vec::into_boxed_slice),
             r_of_psit_interp,
             r_of_psip_interp,
             psit_of_r_interp,
@@ -462,10 +444,19 @@ impl NcGeometry {
             zlab_values_fortran_flat: zlab_values_fortran_flat.into_boxed_slice(),
             zlab_of_psit_interp,
             zlab_of_psip_interp,
-            jacobian_values_fortran_flat: jacobian_values_fortran_flat.map(Vec::into_boxed_slice),
-            jacobian_of_psit_interp,
-            jacobian_of_psip_interp,
         })
+    }
+
+    /// Returns a reference to the contained `r` values, if they exist.
+    ///
+    /// Should be used as a guard in related evaluation methods.
+    fn try_r_values(&self) -> Result<&[f64], EvalError> {
+        match self.r_values.as_ref() {
+            Some(r_values) => Ok(r_values),
+            None => Err(EvalError::UndefinedEvaluation(
+                "'r' is not defined in the dataset".into(),
+            )),
+        }
     }
 }
 
@@ -500,11 +491,11 @@ impl Geometry for NcGeometry {
         self.rgeo
     }
 
-    fn rlast(&self) -> f64 {
-        match self.r_values.last().copied() {
-            Some(rlast) => rlast,
-            None => unreachable!("NcGeometry cannot be created if `r_values` dont exist"),
-        }
+    fn rlast(&self) -> Option<f64> {
+        self.r_values
+            .as_ref()
+            .and_then(|values| values.last())
+            .copied()
     }
 
     fn eval_r(&self, flux: MagneticFlux, acc: &mut Accelerator) -> Result<f64, EvalError> {
@@ -531,7 +522,7 @@ impl Geometry for NcGeometry {
         debug_assert_non_negative_r!(r);
         match self.psit_of_r_interp.as_ref() {
             Some(interp) => Ok(Toroidal(debug_assert_is_finite!(interp.eval(
-                &self.r_values,
+                self.try_r_values()?,
                 self.psit.uvalues(),
                 r,
                 acc
@@ -544,7 +535,7 @@ impl Geometry for NcGeometry {
         debug_assert_non_negative_r!(r);
         match self.psip_of_r_interp.as_ref() {
             Some(interp) => Ok(Poloidal(debug_assert_is_finite!(interp.eval(
-                &self.r_values,
+                self.try_r_values()?,
                 self.psip.uvalues(),
                 r,
                 acc
@@ -609,38 +600,6 @@ impl Geometry for NcGeometry {
         ))
     }
 
-    #[expect(clippy::manual_let_else, reason = "clarity")]
-    fn eval_jacobian(
-        &self,
-        flux: MagneticFlux,
-        theta: f64,
-        acc: &mut Accelerator2d,
-    ) -> Result<f64, EvalError> {
-        debug_assert_non_negative_flux!(flux);
-        let interp_opt = match flux {
-            Toroidal(_) => self.jacobian_of_psit_interp.as_ref(),
-            Poloidal(_) => self.jacobian_of_psip_interp.as_ref(),
-        };
-        let Some(interp) = interp_opt else {
-            cold_path();
-            let msg = format!("J({}, θ)", flux.symbol());
-            return Err(EvalError::UndefinedEvaluation(msg));
-        };
-        // This cannot panic. If `interp` is `Some` then the corresponding values exist.
-        let (val, xa) = match flux {
-            Toroidal(val) => (val, self.psit.uvalues()),
-            Poloidal(val) => (val, self.psip.uvalues()),
-        };
-        let ya = &self.theta_values;
-        let za = match self.jacobian_values_fortran_flat.as_ref() {
-            Some(values) => values,
-            None => unreachable!("interp is Some"),
-        };
-        Ok(debug_assert_is_finite!(
-            interp.eval(xa, ya, za, val, theta, acc)?
-        ))
-    }
-
     fn rlab_last(&self) -> Array1<f64> {
         // Get the last row of the C-ordered `rlab_array`
         self.rlab_array().row(self.shape().0 - 1).to_owned()
@@ -696,19 +655,6 @@ impl NcGeometry {
         self.psip.last_value().map(Poloidal)
     }
 
-    /// Returns the Jacobian values as a 2D array view.
-    #[must_use]
-    pub fn jacobian_array(&self) -> Option<ArrayView2<'_, f64>> {
-        self.jacobian_values_fortran_flat.as_ref().map(|values| {
-            let actual_shape = self.shape();
-            let shape = (actual_shape.1, actual_shape.0);
-            match ArrayView2::from_shape(shape, values) {
-                Ok(view) => view.reversed_axes(),
-                Err(_) => unreachable!("Shape is correct by definition"),
-            }
-        })
-    }
-
     /// Returns a reference to the `θ` values.
     #[must_use]
     pub fn theta_values(&self) -> &[f64] {
@@ -717,8 +663,11 @@ impl NcGeometry {
 
     /// Returns a reference to the `r` values.
     #[must_use]
-    pub fn r_values(&self) -> &[f64] {
-        &self.r_values
+    pub fn r_values(&self) -> Option<&[f64]> {
+        match self.r_values.as_ref() {
+            Some(r_values) => Some(r_values),
+            None => None,
+        }
     }
 
     nc_fluxes_values_getter_impl!();
@@ -778,12 +727,10 @@ mod test_toroidal_nc_evals {
         assert!(geometry.r_of_psit_interp.is_some());
         assert!(geometry.rlab_of_psit_interp.is_some());
         assert!(geometry.zlab_of_psit_interp.is_some());
-        assert!(geometry.jacobian_of_psit_interp.is_some());
 
         assert!(geometry.r_of_psip_interp.is_none());
         assert!(geometry.rlab_of_psip_interp.is_none());
         assert!(geometry.zlab_of_psip_interp.is_none());
-        assert!(geometry.jacobian_of_psip_interp.is_none());
 
         assert!(geometry.psit_of_r_interp.is_some());
         assert!(geometry.psip_of_r_interp.is_some());
@@ -803,7 +750,6 @@ mod test_toroidal_nc_evals {
         assert!(g.eval_r(flux, acc1).unwrap().is_finite());
         assert!(g.eval_rlab(flux, th, acc2).unwrap().is_finite());
         assert!(g.eval_zlab(flux, th, acc2).unwrap().is_finite());
-        assert!(g.eval_jacobian(flux, th, acc2).unwrap().is_finite());
     }
 
     #[test]
@@ -817,7 +763,6 @@ mod test_toroidal_nc_evals {
         matches!(g.eval_r(flux, acc1), Err(err(..)));
         matches!(g.eval_rlab(flux, th, acc2), Err(err(..)));
         matches!(g.eval_zlab(flux, th, acc2), Err(err(..)));
-        matches!(g.eval_jacobian(flux, th, acc2), Err(err(..)));
     }
 }
 
@@ -839,12 +784,10 @@ mod test_poloidal_nc_evals {
         assert!(geometry.r_of_psit_interp.is_none());
         assert!(geometry.rlab_of_psit_interp.is_none());
         assert!(geometry.zlab_of_psit_interp.is_none());
-        assert!(geometry.jacobian_of_psit_interp.is_none());
 
         assert!(geometry.r_of_psip_interp.is_some());
         assert!(geometry.rlab_of_psip_interp.is_some());
         assert!(geometry.zlab_of_psip_interp.is_some());
-        assert!(geometry.jacobian_of_psip_interp.is_some());
 
         assert!(geometry.psit_of_r_interp.is_some());
         assert!(geometry.psip_of_r_interp.is_some());
@@ -864,7 +807,6 @@ mod test_poloidal_nc_evals {
         assert!(g.eval_r(flux, acc1).unwrap().is_finite());
         assert!(g.eval_rlab(flux, th, acc2).unwrap().is_finite());
         assert!(g.eval_zlab(flux, th, acc2).unwrap().is_finite());
-        assert!(g.eval_jacobian(flux, th, acc2).unwrap().is_finite());
     }
 
     #[test]
@@ -878,6 +820,5 @@ mod test_poloidal_nc_evals {
         matches!(g.eval_r(flux, acc1), Err(err(..)));
         matches!(g.eval_rlab(flux, th, acc2), Err(err(..)));
         matches!(g.eval_zlab(flux, th, acc2), Err(err(..)));
-        matches!(g.eval_jacobian(flux, th, acc2), Err(err(..)));
     }
 }

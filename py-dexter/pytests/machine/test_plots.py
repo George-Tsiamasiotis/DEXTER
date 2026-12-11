@@ -25,6 +25,7 @@ def test_plot_efield_both_fluxes(lar_machine: dex.Machine):
     strength = machine.quantity(75, "kiloVolt / meter").to(
         "NormPotential / NormDistance"
     )
+    assert machine.geometry.rlast is not None
     rmean = 0.96 * machine.geometry.rlast
     width = machine.geometry.psit_last.value * 0.02
 

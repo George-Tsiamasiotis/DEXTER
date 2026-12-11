@@ -107,13 +107,12 @@ class NcGeometry(MachineObject, Geometry):
     theta_array
         The poloidal angle $\theta$ values.
     r_array
-        The radial coordinate $r$ values, in $[m]$.
+        The radial coordinate $r$ values, in $[m]$. Returns `None` if the values are not found
+        in the netCDF file.
     rlab_array
         The $R$ values, in $[m]$.
     zlab_array
         The $Z$ values, in $[m]$.
-    jacobian_array
-        The Jacobian $J$ values, in $[m]$.
 
     Example
     -------
@@ -168,10 +167,8 @@ class NcGeometry(MachineObject, Geometry):
         return array
 
     @cached_property  # immutable type
-    def r_array(self) -> Array1:
-        array = self._r.get_array("r_array")
-        assert array is not None, "r_array always exists"
-        return array
+    def r_array(self) -> Array1 | None:
+        return self._r.get_array("r_array")
 
     @cached_property  # immutable type
     def rlab_array(self) -> Array2:
@@ -184,10 +181,6 @@ class NcGeometry(MachineObject, Geometry):
         array = self._r.get_array2d("zlab_array")
         assert array is not None, "zlab_array always exists"
         return array
-
-    @cached_property  # immutable type
-    def jacobian_array(self) -> Array2 | None:
-        return self._r.get_array2d("jacobian_array")
 
 
 GeometryObject: TypeAlias = LarGeometry | NcGeometry

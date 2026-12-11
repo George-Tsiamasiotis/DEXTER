@@ -770,7 +770,7 @@ mod test {
         let current = LarCurrent;
         let bfield = LarBfield;
         let lcfs = qfactor.psit_last();
-        let rmean = geometry.rlast() * 0.6;
+        let rmean = geometry.rlast().unwrap() * 0.6;
         let mean = geometry
             .eval_psit_of_r(rmean, &mut Accelerator::new())
             .unwrap();

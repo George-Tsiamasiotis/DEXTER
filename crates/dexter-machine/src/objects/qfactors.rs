@@ -976,6 +976,11 @@ impl NcQfactor {
 
         let psit = FluxCoordinateArray::toroidal(&file);
         let psip = FluxCoordinateArray::poloidal(&file);
+        if (psit.state() == NoValues) && (psip.state() == NoValues) {
+            return Err(MachineError::DataError(
+                "netCDF contains no flux coordinate".into(),
+            ));
+        }
         let q_values = extract::array_1d(&file, NC_Q)?.to_vec();
 
         // Prefer `psit`

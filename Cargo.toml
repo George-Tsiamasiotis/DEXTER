@@ -14,12 +14,13 @@ default-members = [
 
 [workspace.dependencies]
 approx = "0.5.1"
-ndarray = "0.17.2"
+ndarray = "0.17.2" # NOTE: Also update the `is_all_nan` check at `check_netcdf`
 thiserror = "2.0.21"
 criterion = "0.8.2"
 parabola = "0.1.2"
 rayon = "1.12.0"
 statrs = "0.19.1"
+colored = "3.1.1"
 rsl-interpolation = { git = "https://github.com/George-Tsiamasiotis/rsl-interpolation", branch = "dev", features = ["openblas-system"] }
 
 dexter = { path = "crates/dexter" }
@@ -31,7 +32,7 @@ dexter-simulate = { path = "crates/dexter-simulate" }
 [workspace.package]
 authors = ["George Tsiamasiotis"]
 edition = "2024"
-version = "0.2.8"
+version = "0.2.9-pre.1"
 rust-version = "1.100.0"
 license = "GPL-3.0-only"
 repository = "https://github.com/George-Tsiamasiotis/DEXTER"
@@ -40,7 +41,7 @@ keywords = ["dexter", "physics", "plasma", "fusion"]
 categories = ["science", "simulation", "visualization"]
 
 [workspace.metadata]
-netcdf_version = "0.0.2"
+netcdf_version = "0.0.3" # Also update `check_netcdf` binary
 
 [profile.release-lto]
 inherits = "release"
@@ -119,7 +120,7 @@ integer_division = "deny"
 large_types_passed_by_value = "deny"
 let_underscore_must_use = "deny"
 let_underscore_untyped = "deny"
-macro_use_imports = "forbid"
+macro_use_imports = "warn"
 manual_assert = "deny"
 manual_is_variant_and = "deny"
 manual_let_else = "deny"
@@ -153,7 +154,7 @@ redundant_else = "deny"
 redundant_test_prefix = "deny"
 renamed_function_params = "deny"
 return_self_not_must_use = "deny"
-self_named_module_files = "forbid"
+self_named_module_files = "warn"
 unseparated_literal_suffix = "deny"
 shadow_same = "deny"
 shadow_unrelated = "deny"

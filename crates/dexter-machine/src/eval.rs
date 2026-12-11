@@ -51,7 +51,7 @@ pub trait Geometry: MachineObject + Debug + Send + Sync {
     fn rgeo(&self) -> f64;
 
     /// Returns the `r` coordinate's value at the last closed flux surface **in \[m\]**.
-    fn rlast(&self) -> f64;
+    fn rlast(&self) -> Option<f64>;
 
     /// Calculates the radial coordinate `r(ψ)` in **\[m\]**.
     ///
@@ -188,39 +188,6 @@ pub trait Geometry: MachineObject + Debug + Send + Sync {
     /// # Ok::<_, MachineError>(())
     /// ```
     fn eval_zlab(
-        &self,
-        flux: MagneticFlux,
-        theta: f64,
-        acc: &mut Accelerator2d,
-    ) -> Result<f64, EvalError>;
-
-    /// Calculates `J(ψ, θ)`.
-    ///
-    /// # Errors
-    ///
-    /// Returns an [`EvalError`] if the evaluation fails for any reason.
-    ///
-    /// # Example
-    ///
-    /// ```
-    /// # use dexter_machine::*;
-    /// # use rsl_interpolation::*;
-    /// # use std::path::PathBuf;
-    /// #
-    /// # let path = PathBuf::from("./netcdf.nc");
-    /// # let interp1d_type = Interpolation1dType::Akima;
-    /// # let interp2d_type = Interpolation2dType::Bicubic;
-    /// # let geometry = NcGeometryBuilder::new(&path, interp1d_type, interp2d_type).build()?;
-    /// #
-    /// let acc = &mut Accelerator2d::new();
-    /// let psit = MagneticFlux::Toroidal(0.01);
-    /// let psip = MagneticFlux::Poloidal(0.015);
-    ///
-    /// let j_of_psit = geometry.eval_jacobian(psit, 3.14, acc)?;
-    /// let j_of_psip = geometry.eval_jacobian(psip, 3.14, acc)?;
-    /// # Ok::<_, MachineError>(())
-    /// ```
-    fn eval_jacobian(
         &self,
         flux: MagneticFlux,
         theta: f64,
