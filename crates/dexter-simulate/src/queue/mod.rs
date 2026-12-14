@@ -156,9 +156,7 @@ impl Queue {
     /// #
     /// # let lcfs = MagneticFlux::Toroidal(0.6);
     /// # let qfactor = ParabolicQfactor::new(1.1, 4.2, lcfs);
-    /// # let current = LarCurrent;
-    /// # let bfield = LarBfield;
-    /// # let machine = MachineBuilder::new(&qfactor, &current, &bfield).build();
+    /// # let machine = MachineBuilder::new(&qfactor, &LarBfield).build();
     /// let particle_count = 1_000;
     /// let psit0s_values =
     ///     machine.qfactor().psit_last().value() * Array1::linspace(0.001, 0.5, particle_count);
@@ -198,14 +196,13 @@ impl Queue {
     /// let path = PathBuf::from("./netcdf.nc");
     /// let qfactor = NcQfactorBuilder::new(&path, Akima).build()?;
     /// let lcfs = qfactor.psit_last();
-    /// let current = NcCurrentBuilder::new(&path, Akima).build()?;
-    /// let bfield = NcBfieldBuilder::new(&path, Bicubic).build()?;
+    /// let bfield = NcBfieldBuilder::new(&path, Akima, Bicubic).build()?;
     /// let perturbation = Perturbation::new(vec![
     ///     Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 1, 0.0)),
     ///     Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 2, 0.0)),
     ///     Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 3, 0.0)),
     /// ]);
-    /// let machine = MachineBuilder::new(&qfactor, &current, &bfield)
+    /// let machine = MachineBuilder::new(&qfactor, &bfield)
     ///     .with_perturbation(&perturbation)
     ///     .build();
     ///
@@ -256,14 +253,12 @@ impl Queue {
     /// #
     /// let lcfs = MagneticFlux::Toroidal(0.6);
     /// let qfactor = ParabolicQfactor::new(1.1, 4.2, lcfs);
-    /// let current = LarCurrent;
-    /// let bfield = LarBfield;
     /// let perturbation = Perturbation::new(vec![
     ///     Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 1, 0.0)),
     ///     Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 2, 0.0)),
     ///     Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 3, 0.0)),
     /// ]);
-    /// let machine = MachineBuilder::new(&qfactor, &current, &bfield)
+    /// let machine = MachineBuilder::new(&qfactor, &LarBfield)
     ///     .with_perturbation(&perturbation)
     ///     .build();
     ///
@@ -323,9 +318,7 @@ impl Queue {
     /// # use ndarray::*;
     /// let lcfs = MagneticFlux::Toroidal(0.06);
     /// let qfactor = ParabolicQfactor::new(1.1, 4.2, lcfs);
-    /// let current = LarCurrent;
-    /// let bfield = LarBfield;
-    /// let machine = MachineBuilder::new(&qfactor, &current, &bfield).build();
+    /// let machine = MachineBuilder::new(&qfactor, &LarBfield).build();
     ///
     /// let psip0s = MagneticFluxArray::Poloidal(array![0.15, 0.3]);
     /// let initial_conditions = QueueInitialConditions::boozer(
@@ -375,9 +368,7 @@ impl Queue {
     /// #
     /// let lcfs = MagneticFlux::Toroidal(0.6);
     /// let qfactor = ParabolicQfactor::new(1.1, 4.2, lcfs);
-    /// let current = LarCurrent;
-    /// let bfield = LarBfield;
-    /// let machine = MachineBuilder::new(&qfactor, &current, &bfield).build();
+    /// let machine = MachineBuilder::new(&qfactor, &LarBfield).build();
     ///
     /// let psip0s = MagneticFluxArray::Poloidal(array![0.15, 0.3]);
     /// let initial_conditions = QueueInitialConditions::boozer(
@@ -432,9 +423,7 @@ impl Queue {
     /// #
     /// let lcfs = MagneticFlux::Toroidal(0.6);
     /// let qfactor = ParabolicQfactor::new(1.1, 4.2, lcfs);
-    /// let current = LarCurrent;
-    /// let bfield = LarBfield;
-    /// let machine = MachineBuilder::new(&qfactor, &current, &bfield).build();
+    /// let machine = MachineBuilder::new(&qfactor, &LarBfield).build();
     ///
     /// let psip0s = MagneticFluxArray::Poloidal(array![0.15, 0.3]);
     /// let initial_conditions = QueueInitialConditions::boozer(

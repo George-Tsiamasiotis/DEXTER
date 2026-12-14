@@ -1,4 +1,5 @@
-import shutil
+from typing import TypeAlias
+import warnings
 import matplotlib
 import matplotlib.pyplot as plt
 
@@ -6,9 +7,6 @@ try:
     matplotlib.use("gtk3agg")
 except:
     pass
-
-# If latex is not installed on the system, use matplotlib's built-in engine.
-matplotlib.rcParams["text.usetex"] = True if shutil.which("latex") else False
 
 plt.rcParams["figure.dpi"] = 180
 plt.rcParams["savefig.dpi"] = 300
@@ -46,7 +44,6 @@ from dexter.machine.qfactors import (
     ParabolicQfactor,
     NcQfactor,
 )
-from dexter.machine.currents import CurrentObject, LarCurrent, NcCurrent
 from dexter.machine.bfields import BfieldObject, LarBfield, NcBfield
 from dexter.machine.efields import EfieldObject, NoEfield, GaussianEfield
 from dexter.machine.modes import (
@@ -90,6 +87,32 @@ from dexter.comspace.gc_hamiltonian import (
     BoundaryExtremum,
 )
 from dexter.comspace.curve import StationaryCurve, StationaryCurveSegment
+
+import os
+
+if "DEXTER_USE_LATEX" in os.environ:
+    from dexter.utils import _try_use_latex
+
+    _try_use_latex()
+
+CURRENT_DEPRECATION_MSG = (
+    "'Current' objects are deprecated and will be removed in the future. "
+    "All functionality is transferred to the 'Bfield' objects."
+)
+
+
+@warnings.deprecated(CURRENT_DEPRECATION_MSG)
+class LarCurrent:
+    pass
+
+
+@warnings.deprecated(CURRENT_DEPRECATION_MSG)
+class NcCurrent:
+    pass
+
+
+CurrentObject: TypeAlias = LarCurrent | NcCurrent  # pyright: ignore[reportDeprecated]
+
 
 __all__ = [
     # Type Aliases

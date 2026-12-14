@@ -12,8 +12,6 @@ MachineObject
     Common attributes in all machine objects.
 Qfactor
     q-factor related quantities and evaluation methods.
-Current
-    Plasma current related evaluation methods.
 Bfield
     Magnetic field related evaluation methods.
 Efield
@@ -32,7 +30,6 @@ from collections.abc import Callable
 
 from dexter._core import (
     _PyQfactor,
-    _PyCurrent,
     _PyBfield,
     _PyEfield,
     _PyGeometry,
@@ -351,10 +348,10 @@ class Qfactor(_ReprStrImpl):
         return self._eval_iota_deriv(psit, psip)[()]
 
 
-class Current(_ReprStrImpl):
-    """Plasma current related evaluation methods."""
+class Bfield(_ReprStrImpl):
+    """Magnetic field related evaluation methods."""
 
-    _r: _PyCurrent
+    _r: _PyBfield
 
     def __init__(self) -> None:
         self._eval_g = _flux_eval_wrap1d(self._r.eval_g)
@@ -363,6 +360,12 @@ class Current(_ReprStrImpl):
         self._eval_i_deriv = _flux_eval_wrap1d(self._r.eval_i_deriv)
         self._eval_g_deriv2 = _flux_eval_wrap1d(self._r.eval_g_deriv2)
         self._eval_i_deriv2 = _flux_eval_wrap1d(self._r.eval_i_deriv2)
+        self._eval_b = _flux_eval_wrap2d(self._r.eval_b)
+        self._eval_deriv_flux = _flux_eval_wrap2d(self._r.eval_deriv_flux)
+        self._eval_deriv_theta = _flux_eval_wrap2d(self._r.eval_deriv_theta)
+        self._eval_deriv_flux2 = _flux_eval_wrap2d(self._r.eval_deriv_flux2)
+        self._eval_deriv_theta2 = _flux_eval_wrap2d(self._r.eval_deriv_theta2)
+        self._eval_deriv_mixed = _flux_eval_wrap2d(self._r.eval_deriv_mixed)
 
     def eval_g(
         self,
@@ -411,20 +414,6 @@ class Current(_ReprStrImpl):
     ) -> Array:
         r"""Calculates $d^2I(\psi)/d\psi^2$."""
         return self._eval_i_deriv2(psit, psip)[()]
-
-
-class Bfield(_ReprStrImpl):
-    """Magnetic field related evaluation methods."""
-
-    _r: _PyBfield
-
-    def __init__(self) -> None:
-        self._eval_b = _flux_eval_wrap2d(self._r.eval_b)
-        self._eval_deriv_flux = _flux_eval_wrap2d(self._r.eval_deriv_flux)
-        self._eval_deriv_theta = _flux_eval_wrap2d(self._r.eval_deriv_theta)
-        self._eval_deriv_flux2 = _flux_eval_wrap2d(self._r.eval_deriv_flux2)
-        self._eval_deriv_theta2 = _flux_eval_wrap2d(self._r.eval_deriv_theta2)
-        self._eval_deriv_mixed = _flux_eval_wrap2d(self._r.eval_deriv_mixed)
 
     def eval_b(
         self,

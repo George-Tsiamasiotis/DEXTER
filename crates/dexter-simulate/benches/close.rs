@@ -12,9 +12,7 @@ use criterion::{Criterion, criterion_group, criterion_main};
 fn close_benchmark(c: &mut Criterion) {
     let lcfs = MagneticFlux::Toroidal(0.45);
     let qfactor = ParabolicQfactor::new(1.1, 3.9, lcfs);
-    let current = LarCurrent;
-    let bfield = LarBfield;
-    let machine = MachineBuilder::new(&qfactor, &current, &bfield).build();
+    let machine = MachineBuilder::new(&qfactor, &LarBfield).build();
 
     // Particle setup
     let initial = InitialConditions::boozer(0.0, MagneticFlux::Toroidal(0.2), 0.0, 0.0, 1e-4, 1e-6);

@@ -22,13 +22,11 @@ fn gc_toroidal_integration_uniQ_larC_larB_cosP() {
     use MagneticFlux::*;
     let lcfs = Toroidal(0.45);
     let qfactor = UnityQfactor::new(lcfs);
-    let current = LarCurrent;
-    let bfield = LarBfield;
     let perturbation = Perturbation::new(vec![
-            Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 2, 0.0)),
-            Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 4, 0.0)),
+            StaticFluteMode::new(1e-3, lcfs, 1, 2, 0.0).into(),
+            StaticFluteMode::new(1e-3, lcfs, 1, 4, 0.0).into(),
         ]);
-    let machine = MachineBuilder::new(&qfactor, &current, &bfield)
+    let machine = MachineBuilder::new(&qfactor, &LarBfield)
         .with_perturbation(&perturbation)
         .build();
 
@@ -60,13 +58,12 @@ fn gc_toroidal_integration_ncdQ_ncdC_ncdB_ncdP() {
     use PhaseMethod::Interpolation;
     let path = PathBuf::from(TOROIDAL_TEST_NETCDF_PATH);
     let qfactor = NcQfactorBuilder::new(&path, Akima).build().unwrap();
-    let current = NcCurrentBuilder::new(&path, Akima).build().unwrap();
-    let bfield = NcBfieldBuilder::new(&path, Bicubic).build().unwrap();
+    let bfield = NcBfieldBuilder::new(&path,Akima, Bicubic).build().unwrap();
     let perturbation = Perturbation::new(vec![
-        Box::new(NcFluteModeBuilder::new(&path, Akima, 2, 1).with_phase_method(Interpolation).build().unwrap()),
-        Box::new(NcFluteModeBuilder::new(&path, Akima, 2, 2).with_phase_method(Interpolation).build().unwrap()),
+        NcFluteModeBuilder::new(&path, Akima, 2, 1).with_phase_method(Interpolation).build().unwrap().into(),
+        NcFluteModeBuilder::new(&path, Akima, 2, 2).with_phase_method(Interpolation).build().unwrap().into(),
     ]);
-    let machine = MachineBuilder::new(&qfactor, &current, &bfield)
+    let machine = MachineBuilder::new(&qfactor, &bfield)
         .with_perturbation(&perturbation)
         .build();
 
@@ -98,13 +95,12 @@ fn gc_poloidal_integration_ncdQ_ncdC_ncdB_ncdP() {
     use PhaseMethod::Interpolation;
     let path = PathBuf::from(POLOIDAL_TEST_NETCDF_PATH);
     let qfactor = NcQfactorBuilder::new(&path, Akima).build().unwrap();
-    let current = NcCurrentBuilder::new(&path, Akima).build().unwrap();
-    let bfield = NcBfieldBuilder::new(&path, Bicubic).build().unwrap();
+    let bfield = NcBfieldBuilder::new(&path,Akima, Bicubic).build().unwrap();
     let perturbation = Perturbation::new(vec![
-        Box::new(NcFluteModeBuilder::new(&path, Akima, 2, 1).with_phase_method(Interpolation).build().unwrap()),
-        Box::new(NcFluteModeBuilder::new(&path, Akima, 2, 2).with_phase_method(Interpolation).build().unwrap()),
+        NcFluteModeBuilder::new(&path, Akima, 2, 1).with_phase_method(Interpolation).build().unwrap().into(),
+        NcFluteModeBuilder::new(&path, Akima, 2, 2).with_phase_method(Interpolation).build().unwrap().into(),
     ]);
-    let machine = MachineBuilder::new(&qfactor, &current, &bfield)
+    let machine = MachineBuilder::new(&qfactor, &bfield)
         .with_perturbation(&perturbation)
         .build();
 
@@ -135,9 +131,7 @@ fn gc_toroidal_integration_gcmotion_check_uniQ_larC_larB_cosP() {
     use MagneticFlux::*;
     let lcfs = Toroidal(0.45);
     let qfactor = UnityQfactor::new(lcfs);
-    let current = LarCurrent;
-    let bfield = LarBfield;
-    let machine = MachineBuilder::new(&qfactor, &current, &bfield).build();
+    let machine = MachineBuilder::new(&qfactor, &LarBfield).build();
 
     let solver_params = SolverParams::default();
 
@@ -188,13 +182,12 @@ fn gc_toroidal_poloidal_equivalence() {
     use PhaseMethod::Interpolation;
     let path = PathBuf::from(TEST_NETCDF_PATH);
     let qfactor = NcQfactorBuilder::new(&path, Akima).build().unwrap();
-    let current = NcCurrentBuilder::new(&path, Akima).build().unwrap();
-    let bfield = NcBfieldBuilder::new(&path, Bicubic).build().unwrap();
+    let bfield = NcBfieldBuilder::new(&path, Akima, Bicubic).build().unwrap();
     let perturbation = Perturbation::new(vec![
-        Box::new(NcFluteModeBuilder::new(&path, Akima, 2, 1).with_phase_method(Interpolation).build().unwrap()),
-        Box::new(NcFluteModeBuilder::new(&path, Akima, 2, 2).with_phase_method(Interpolation).build().unwrap()),
+        NcFluteModeBuilder::new(&path, Akima, 2, 1).with_phase_method(Interpolation).build().unwrap().into(),
+        NcFluteModeBuilder::new(&path, Akima, 2, 2).with_phase_method(Interpolation).build().unwrap().into(),
     ]);
-    let machine = MachineBuilder::new(&qfactor, &current, &bfield)
+    let machine = MachineBuilder::new(&qfactor, &bfield)
         .with_perturbation(&perturbation)
         .build();
 
@@ -283,13 +276,12 @@ fn gc_mixed_boozer_equivalence() {
     use PhaseMethod::Interpolation;
     let path = PathBuf::from(POLOIDAL_TEST_NETCDF_PATH);
     let qfactor = NcQfactorBuilder::new(&path, Akima).build().unwrap();
-    let current = NcCurrentBuilder::new(&path, Akima).build().unwrap();
-    let bfield = NcBfieldBuilder::new(&path, Bicubic).build().unwrap();
+    let bfield = NcBfieldBuilder::new(&path, Akima, Bicubic).build().unwrap();
     let perturbation = Perturbation::new(vec![
-        Box::new(NcFluteModeBuilder::new(&path, Akima, 2, 1).with_phase_method(Interpolation).build().unwrap()),
-        Box::new(NcFluteModeBuilder::new(&path, Akima, 2, 2).with_phase_method(Interpolation).build().unwrap()),
+        NcFluteModeBuilder::new(&path, Akima, 2, 1).with_phase_method(Interpolation).build().unwrap().into(),
+        NcFluteModeBuilder::new(&path, Akima, 2, 2).with_phase_method(Interpolation).build().unwrap().into(),
     ]);
-    let machine = MachineBuilder::new(&qfactor, &current, &bfield)
+    let machine = MachineBuilder::new(&qfactor, &bfield)
         .with_perturbation(&perturbation)
         .build();
 
@@ -380,9 +372,7 @@ fn gc_const_pzeta_toroidal_integration_uniQ_larC_larB_cosP() {
     use MagneticFlux::*;
     let lcfs = Toroidal(0.45);
     let qfactor = UnityQfactor::new(lcfs);
-    let current = LarCurrent;
-    let bfield = LarBfield;
-    let machine = MachineBuilder::new(&qfactor, &current, &bfield).build();
+    let machine = MachineBuilder::new(&qfactor, &LarBfield).build();
 
     let solver_params = SolverParams::default();
     let initial = InitialConditions::mixed(0.0, Toroidal(0.03), 0.0, 0.0, -0.03, 1e-6);

@@ -7,13 +7,12 @@ use ndarray::Array1;
 
 const LCFS: MagneticFlux = MagneticFlux::Toroidal(0.45);
 const QFACTOR: UnityQfactor = UnityQfactor::new(LCFS);
-const CURRENT: LarCurrent = LarCurrent;
 const BFIELD: LarBfield = LarBfield;
 
 #[test]
 #[rustfmt::skip]
 fn builds() -> Result<(), MachineError> {
-    let machine = MachineBuilder::new(&QFACTOR, &CURRENT, &BFIELD).build();
+    let machine = MachineBuilder::new(&QFACTOR, &BFIELD).build();
 
     let num = 10;
     let psits = Array1::linspace(0.0, LCFS.value(), num);
@@ -82,7 +81,7 @@ fn builds() -> Result<(), MachineError> {
 #[test]
 #[rustfmt::skip]
 fn erroneous_builds() -> Result<(), MachineError> {
-    let machine = MachineBuilder::new(&QFACTOR, &CURRENT, &BFIELD).build();
+    let machine = MachineBuilder::new(&QFACTOR, &BFIELD).build();
     let (m, n, omega) = (3, 2, 1e-3);
 
     let num = 10;
@@ -104,7 +103,7 @@ fn erroneous_builds() -> Result<(), MachineError> {
 #[test]
 #[rustfmt::skip]
 fn array_flute_mode_sympy() -> Result<(), MachineError> {
-    let machine = MachineBuilder::new(&QFACTOR, &CURRENT, &BFIELD).build();
+    let machine = MachineBuilder::new(&QFACTOR, &BFIELD).build();
 
     let num = 1000;
     let psits = Array1::linspace(0.0, LCFS.value(), num);

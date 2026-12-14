@@ -1,7 +1,7 @@
 """Defines `Machine`, a container for all information a device."""
 
 import numpy as np
-from typing import override
+from typing import Any, override
 from pint.facets.plain import PlainQuantity
 
 from dexter.machine.flux import MagneticFlux
@@ -14,7 +14,6 @@ from dexter.types import (
 
 from dexter.machine.geometries import GeometryObject, NcGeometry
 from dexter.machine.qfactors import NcQfactor, QfactorObject
-from dexter.machine.currents import CurrentObject, NcCurrent
 from dexter.machine.bfields import BfieldObject, NcBfield
 from dexter.machine.efields import EfieldObject, NoEfield
 from dexter.machine.perturbation import Perturbation
@@ -31,8 +30,6 @@ class Machine:
     ----------
     qfactor
         The machine's q-factor.
-    current
-        The machine's current.
     bfield
         The machine's bfield.
     efield
@@ -49,8 +46,6 @@ class Machine:
     ----------
     qfactor
         The machine's q-factor.
-    current
-        The machine's current.
     bfield
         The machine's bfield.
     efield
@@ -84,7 +79,6 @@ class Machine:
     >>> lcfs = dex.MagneticFlux.Toroidal(0.05)
     >>> machine = dex.Machine(
     ...     qfactor=dex.UnityQfactor(lcfs),
-    ...     current=dex.LarCurrent(),
     ...     bfield=dex.LarBfield(),
     ...     perturbation=dex.Perturbation(
     ...          [
@@ -100,7 +94,6 @@ class Machine:
 
     geometry: GeometryObject | None
     qfactor: QfactorObject
-    current: CurrentObject
     bfield: BfieldObject
     efield: EfieldObject
     perturbation: Perturbation
@@ -108,17 +101,16 @@ class Machine:
 
     def __init__(
         self,
-        qfactor: QfactorObject,
-        current: CurrentObject,
-        bfield: BfieldObject,
         *,
+        qfactor: QfactorObject,
+        bfield: BfieldObject,
+        current: Any | None = None,  # Pending deprecation
         geometry: GeometryObject | None = None,
         efield: EfieldObject | None = None,
         perturbation: Perturbation | None = None,
         species: ParticleSpecies = "Proton",
     ) -> None:
         self.qfactor = qfactor
-        self.current = current
         self.bfield = bfield
         self.geometry = geometry
 
@@ -171,8 +163,7 @@ class Machine:
         return Machine(
             geometry=NcGeometry(path, interp1d_type, interp2d_type),
             qfactor=NcQfactor(path, interp1d_type),
-            current=NcCurrent(path, interp1d_type),
-            bfield=NcBfield(path, interp2d_type),
+            bfield=NcBfield(path, interp1d_type, interp2d_type),
             species=species,
         )
 
@@ -207,7 +198,6 @@ class Machine:
         >>> machine = dex.Machine(
         ...     geometry=geometry,
         ...     qfactor=dex.UnityQfactor(lcfs),
-        ...     current=dex.LarCurrent(),
         ...     bfield=dex.LarBfield(),
         ... )
         >>>

@@ -31,7 +31,6 @@ class StationaryCurve(_ReprStrImpl, _RustTypeWrapper):
     def __init__(self, machine: Machine) -> None:
         self._r = _PyStationaryCurve(
             qfactor=machine.qfactor._r,
-            current=machine.current._r,
             bfield=machine.bfield._r,
         )
 

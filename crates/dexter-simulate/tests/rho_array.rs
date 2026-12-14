@@ -13,12 +13,9 @@ use ndarray::*;
 fn owned_machine() -> OwnedMachine {
     const LCFS: MagneticFlux = MagneticFlux::Toroidal(0.0408163);
     let qfactor = ParabolicQfactor::new(1.1, 4.0, LCFS);
-    let current = LarCurrent;
-    let bfield = LarBfield;
     let efield = GaussianEfield::new(5e-4, LCFS * 0.9, 0.02 * LCFS.value());
-    let machine = MachineBuilder::new(&qfactor, &current, &bfield)
-        .with_efield(&efield)
-        .build();
+    let owned_machine =
+        OwnedMachine::new(qfactor.into(), LarBfield.into()).with_efield(efield.into());
 
     let psits = Array1::linspace(0.0, LCFS.value(), 50);
     let flux_array = MagneticFluxArray::Toroidal(psits.clone());
@@ -29,17 +26,10 @@ fn owned_machine() -> OwnedMachine {
     let mode = ArrayFluteModeBuilder::new(&flux_array, Cubic, m as i64, n as i64, omega)
         .from_alpha_values(phi_values.as_slice().unwrap())
         .with_phase_values(phase_values.as_slice().unwrap())
-        .build(machine)
+        .build(owned_machine.as_ref())
         .unwrap();
     let perturbation = Perturbation::new(vec![Box::new(mode)]);
-    OwnedMachine {
-        geometry: None,
-        qfactor: Box::new(qfactor),
-        current: Box::new(current),
-        bfield: Box::new(bfield),
-        efield: Box::new(efield),
-        perturbation: Box::new(perturbation),
-    }
+    owned_machine.with_perturbation(perturbation)
 }
 
 /// Make sure most initial conditions are valid.

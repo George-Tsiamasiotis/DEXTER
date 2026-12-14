@@ -91,14 +91,14 @@ impl PyMode {
         phase: Option<Bound<'py, PyAny>>,
         //
         qfactor: &PyQfactor,
-        current: &PyCurrent,
+        bfield: &PyBfield,
     ) -> Result<Self> {
         let mut builder = standard_builder(flux_array, interp_type, m, n, omega, ati)?
             .from_phi_values(phi_array.as_slice().expect("contiguous"));
 
         builder = add_phase_to_builder(builder, phase)?;
 
-        finalize_builder(builder, qfactor, current)
+        finalize_builder(builder, qfactor, bfield)
     }
 
     #[classmethod]
@@ -115,14 +115,14 @@ impl PyMode {
         phase: Option<Bound<'py, PyAny>>,
         //
         qfactor: &PyQfactor,
-        current: &PyCurrent,
+        bfield: &PyBfield,
     ) -> Result<Self> {
         let mut builder = standard_builder(flux_array, interp_type, m, n, omega, ati)?
             .from_alpha_values(alpha_array.as_slice().expect("contiguous"));
 
         builder = add_phase_to_builder(builder, phase)?;
 
-        finalize_builder(builder, qfactor, current)
+        finalize_builder(builder, qfactor, bfield)
     }
 
     #[classmethod]
@@ -138,9 +138,6 @@ impl PyMode {
         alpha: Option<Bound<'py, PyAny>>,
         phi: Option<Bound<'py, PyAny>>,
         phase: Option<Bound<'py, PyAny>>,
-        //
-        qfactor: &PyQfactor,
-        current: &PyCurrent,
     ) -> Result<Self> {
         let mut builder = standard_builder(flux_array, interp_type, m, n, omega, ati)?;
 
@@ -148,7 +145,13 @@ impl PyMode {
         builder = add_phi_to_builder(builder, phi)?;
         builder = add_phase_to_builder(builder, phase)?;
 
-        finalize_builder(builder, qfactor, current)
+        // If created from custom values, the machine is not used.
+        let phony_qfactor = &PyQfactor::Unity(PyUnityQfactor(Arc::new(UnityQfactor::new(
+            MagneticFlux::Toroidal(f64::NAN),
+        ))));
+        let phony_bfield = &PyBfield::Lar(PyLarBfield(Arc::new(LarBfield)));
+
+        finalize_builder(builder, phony_qfactor, phony_bfield)
     }
 }
 
@@ -453,9 +456,9 @@ fn standard_builder<'py>(
 fn finalize_builder(
     builder: ArrayFluteModeBuilder,
     qfactor: &PyQfactor,
-    current: &PyCurrent,
+    bfield: &PyBfield,
 ) -> Result<PyMode> {
-    let machine = MachineBuilder::new(qfactor.inner(), current.inner(), &LarBfield).build();
+    let machine = MachineBuilder::new(qfactor.inner(), bfield.inner()).build();
     let mode = builder.build(machine)?;
     let inner = PyArrayFluteMode(Arc::new(mode));
 

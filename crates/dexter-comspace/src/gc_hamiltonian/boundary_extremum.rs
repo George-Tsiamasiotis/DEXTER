@@ -95,7 +95,7 @@ impl BoundaryExtremum {
             Poloidal => flux,
         };
 
-        let g = machine.current().eval_g(flux, acc.xacc())?;
+        let g = machine.bfield().eval_g(flux, acc.xacc())?;
         let rho = (self.pzeta + psip.value()) / g;
 
         let b = machine.bfield().eval_b(flux, theta, acc)?;

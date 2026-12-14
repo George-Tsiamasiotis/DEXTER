@@ -13,13 +13,11 @@ use std::path::PathBuf;
 fn queue_intersect_const_theta_parQ_larC_larB_cosP() -> Result<(), SimulationError> {
     let lcfs = MagneticFlux::Toroidal(0.45);
     let qfactor = ParabolicQfactor::new(1.1, 1.9, lcfs);
-    let current = LarCurrent;
-    let bfield = LarBfield;
     let perturbation = Perturbation::new(vec![
         Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 2, 0.0)),
         Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 4, 0.0)),
     ]);
-    let machine = MachineBuilder::new(&qfactor, &current, &bfield)
+    let machine = MachineBuilder::new(&qfactor, &LarBfield)
         .with_perturbation(&perturbation)
         .build();
 
@@ -70,8 +68,7 @@ fn queue_poloidal_intersect_const_zeta_ncdQ_ncdC_ncdB_ncdP() -> Result<(), Simul
     use PhaseMethod::Interpolation;
     let path = PathBuf::from(POLOIDAL_TEST_NETCDF_PATH);
     let qfactor = NcQfactorBuilder::new(&path, Akima).build().unwrap();
-    let current = NcCurrentBuilder::new(&path, Akima).build().unwrap();
-    let bfield = NcBfieldBuilder::new(&path, Bicubic).build().unwrap();
+    let bfield = NcBfieldBuilder::new(&path, Akima, Bicubic).build().unwrap();
     let perturbation = Perturbation::new(vec![
         Box::new(
             NcFluteModeBuilder::new(&path, Akima, 2, 1)
@@ -86,7 +83,7 @@ fn queue_poloidal_intersect_const_zeta_ncdQ_ncdC_ncdB_ncdP() -> Result<(), Simul
                 .unwrap(),
         ),
     ]);
-    let machine = MachineBuilder::new(&qfactor, &current, &bfield)
+    let machine = MachineBuilder::new(&qfactor, &bfield)
         .with_perturbation(&perturbation)
         .build();
 

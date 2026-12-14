@@ -18,10 +18,13 @@ def test_nc(nc_bfield: dex.NcBfield):
     _test_bfield_base(nc_bfield)
     assert isinstance(nc_bfield.path, str)
     assert isinstance(nc_bfield.netcdf_version, Version)
-    assert nc_bfield.interp_type == "Bicubic"
+    assert nc_bfield.interp1d_type == "Akima"
+    assert nc_bfield.interp2d_type == "Bicubic"
     assert isfinite(nc_bfield.baxis)
     assert isfinite(nc_bfield.padding)
     assert isinstance(nc_bfield.padding_theta, float)
+    assert isinstance(nc_bfield.i_array, np.ndarray)
+    assert isinstance(nc_bfield.g_array, np.ndarray)
     assert isinstance(nc_bfield.psit_array, np.ndarray)
     assert isinstance(nc_bfield.psip_array, np.ndarray)
     assert isinstance(nc_bfield.theta_array, np.ndarray)
@@ -49,6 +52,36 @@ def _test_bfield_base(bfield: dex.BfieldObject):
     thetas = np.linspace(0, np.pi, 10)
 
     try:
+
+        bfield.eval_g(psit=flux)
+        bfield.eval_g(psit=fluxes)
+        bfield.eval_g(psip=flux)
+        bfield.eval_g(psip=fluxes)
+
+        bfield.eval_i(psit=flux)
+        bfield.eval_i(psit=fluxes)
+        bfield.eval_i(psip=flux)
+        bfield.eval_i(psip=fluxes)
+
+        bfield.eval_g_deriv(psit=flux)
+        bfield.eval_g_deriv(psit=fluxes)
+        bfield.eval_g_deriv(psip=flux)
+        bfield.eval_g_deriv(psip=fluxes)
+
+        bfield.eval_i_deriv(psit=flux)
+        bfield.eval_i_deriv(psit=fluxes)
+        bfield.eval_i_deriv(psip=flux)
+        bfield.eval_i_deriv(psip=fluxes)
+
+        bfield.eval_g_deriv2(psit=flux)
+        bfield.eval_g_deriv2(psit=fluxes)
+        bfield.eval_g_deriv2(psip=flux)
+        bfield.eval_g_deriv2(psip=fluxes)
+
+        bfield.eval_i_deriv2(psit=flux)
+        bfield.eval_i_deriv2(psit=fluxes)
+        bfield.eval_i_deriv2(psip=flux)
+        bfield.eval_i_deriv2(psip=fluxes)
 
         bfield.eval_b(psit=flux, theta=theta)
         bfield.eval_b(psit=fluxes, theta=thetas)

@@ -9,20 +9,18 @@ use dexter_simulate::*;
 
 const MU: f64 = 6e-5;
 
-fn create_objects() -> (ParabolicQfactor, LarCurrent, LarBfield) {
+fn create_machine() -> OwnedMachine {
     let lcfs = MagneticFlux::Toroidal(0.03);
     let qfactor = ParabolicQfactor::new(1.1, 3.9, lcfs);
-    let current = LarCurrent;
-    let bfield = LarBfield;
-    (qfactor, current, bfield)
+    OwnedMachine::new(qfactor.into(), LarBfield.into())
 }
 
 /// CuPassing-Confined inside the left wall parabola.
 #[test]
 #[rustfmt::skip]
 fn orbit_alpha() {
-    let (qfactor, current, bfield )= create_objects();
-    let machine = MachineBuilder::new(&qfactor, &current, &bfield).build();
+    let owned_machine = create_machine();
+    let machine = owned_machine.as_ref();
 
     let psit0 =MagneticFlux::Toroidal(0.001);
     let pzeta0 = - 0.8 * machine.qfactor().psip_last().value();
@@ -45,8 +43,8 @@ fn orbit_alpha() {
 #[test]
 #[rustfmt::skip]
 fn orbit_beta() {
-    let (qfactor, current, bfield )= create_objects();
-    let machine = MachineBuilder::new(&qfactor, &current, &bfield).build();
+    let owned_machine = create_machine();
+    let machine = owned_machine.as_ref();
 
     let psit0 = MagneticFlux::Toroidal(0.02);
     let pzeta0 = - 1.5 * machine.qfactor().psip_last().value();
@@ -68,8 +66,8 @@ fn orbit_beta() {
 #[test]
 #[rustfmt::skip]
 fn orbit_gamma() {
-    let (qfactor, current, bfield )= create_objects();
-    let machine = MachineBuilder::new(&qfactor, &current, &bfield).build();
+    let owned_machine = create_machine();
+    let machine = owned_machine.as_ref();
 
     let psit0 = MagneticFlux::Toroidal(0.01);
     let pzeta0 = - 0.8 * machine.qfactor().psip_last().value();
@@ -92,8 +90,8 @@ fn orbit_gamma() {
 #[test]
 #[rustfmt::skip]
 fn orbit_delta() {
-    let (qfactor, current, bfield )= create_objects();
-    let machine = MachineBuilder::new(&qfactor, &current, &bfield).build();
+    let owned_machine = create_machine();
+    let machine = owned_machine.as_ref();
 
     let psit0 = MagneticFlux::Toroidal(0.018);
     let pzeta0 = - 0.6 * machine.qfactor().psip_last().value();
@@ -116,8 +114,8 @@ fn orbit_delta() {
 #[test]
 #[rustfmt::skip]
 fn orbit_epsilon() {
-    let (qfactor, current, bfield )= create_objects();
-    let machine = MachineBuilder::new(&qfactor, &current, &bfield).build();
+    let owned_machine = create_machine();
+    let machine = owned_machine.as_ref();
 
     let psit0 = MagneticFlux::Toroidal(0.003);
     let pzeta0 = - 0.6 * machine.qfactor().psip_last().value();
@@ -139,8 +137,8 @@ fn orbit_epsilon() {
 #[test]
 #[rustfmt::skip]
 fn orbit_zeta() {
-    let (qfactor, current, bfield )= create_objects();
-    let machine = MachineBuilder::new(&qfactor, &current, &bfield).build();
+    let owned_machine = create_machine();
+    let machine = owned_machine.as_ref();
 
     let psit0 = MagneticFlux::Toroidal(0.025);
     let pzeta0 = - 0.4 * machine.qfactor().psip_last().value();
@@ -162,8 +160,8 @@ fn orbit_zeta() {
 #[test]
 #[rustfmt::skip]
 fn orbit_eta() {
-    let (qfactor, current, bfield )= create_objects();
-    let machine = MachineBuilder::new(&qfactor, &current, &bfield).build();
+    let owned_machine = create_machine();
+    let machine = owned_machine.as_ref();
 
     let psit0 = MagneticFlux::Toroidal(0.015);
     let pzeta0 = - 0.1 * machine.qfactor().psip_last().value();
@@ -185,8 +183,8 @@ fn orbit_eta() {
 #[test]
 #[rustfmt::skip]
 fn orbit_theta() {
-    let (qfactor, current, bfield )= create_objects();
-    let machine = MachineBuilder::new(&qfactor, &current, &bfield).build();
+    let owned_machine = create_machine();
+    let machine = owned_machine.as_ref();
 
     let psit0 = MagneticFlux::Toroidal(0.0045);
     let pzeta0 = - 0.0448 * machine.qfactor().psip_last().value();
@@ -208,8 +206,8 @@ fn orbit_theta() {
 #[test]
 #[rustfmt::skip]
 fn orbit_iota() {
-    let (qfactor, current, bfield )= create_objects();
-    let machine = MachineBuilder::new(&qfactor, &current, &bfield).build();
+    let owned_machine = create_machine();
+    let machine = owned_machine.as_ref();
 
     let psit0 = MagneticFlux::Toroidal(0.016);
     let pzeta0 = - 0.6 * machine.qfactor().psip_last().value();
@@ -231,8 +229,8 @@ fn orbit_iota() {
 #[test]
 #[rustfmt::skip]
 fn orbit_kappa() {
-    let (qfactor, current, bfield )= create_objects();
-    let machine = MachineBuilder::new(&qfactor, &current, &bfield).build();
+    let owned_machine = create_machine();
+    let machine = owned_machine.as_ref();
 
     let psit0 = MagneticFlux::Toroidal(0.025);
     let pzeta0 = -0.36 * machine.qfactor().psip_last().value();
@@ -254,8 +252,8 @@ fn orbit_kappa() {
 #[test]
 #[rustfmt::skip]
 fn orbit_lambda() {
-    let (qfactor, current, bfield )= create_objects();
-    let machine = MachineBuilder::new(&qfactor, &current, &bfield).build();
+    let owned_machine = create_machine();
+    let machine = owned_machine.as_ref();
 
     let psit0 = MagneticFlux::Toroidal(0.001);
     let pzeta0 = -0.36 * machine.qfactor().psip_last().value();
@@ -277,8 +275,8 @@ fn orbit_lambda() {
 #[test]
 #[rustfmt::skip]
 fn orbit_mu() {
-    let (qfactor, current, bfield )= create_objects();
-    let machine = MachineBuilder::new(&qfactor, &current, &bfield).build();
+    let owned_machine = create_machine();
+    let machine = owned_machine.as_ref();
 
     let psit0 = MagneticFlux::Toroidal(0.0014);
     let pzeta0 = - 0.0 * machine.qfactor().psip_last().value();

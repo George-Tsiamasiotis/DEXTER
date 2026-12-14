@@ -130,7 +130,7 @@ mod report {
 /// A tool to check the validity of the netCDF file.
 ///
 /// This program first attempts to extract all fields from the netCDF file and prints the results.
-/// Then it attempts to build the `Geometry`, `Qfactor`, `Current` and `Bfield` objects. If the
+/// Then it attempts to build the `Geometry`, `Qfactor` and `Bfield` objects. If the
 /// builds succeed, then the files should work with all routines.
 #[derive(clap::Parser, Debug)]
 #[clap(long_about, styles = style::CARGO_STYLING)]
@@ -158,22 +158,6 @@ fn main() -> ExitCode {
 fn run(args: &Args) -> ExitCode {
     let mut report = Report::default();
     let start = Instant::now();
-
-    println!("Legend:");
-    println!(
-        "\t{}:        missing required field / hard error",
-        error(&"red")
-    );
-    println!(
-        "\t{}:     missing optional field / warning",
-        warn(&"yellow")
-    );
-    println!(
-        "\t{}/{}:  additional information",
-        blue(&"blue"),
-        "cyan".cyan()
-    );
-    println!("\t{}:      field OK", ok(&"green"));
 
     println!(
         "\n{}",
@@ -215,6 +199,22 @@ fn run(args: &Args) -> ExitCode {
             eprintln!("{} ", msg.yellow()); // continue
         }
     };
+
+    print!("\nLegend:");
+    println!(
+        "\t{}:        missing required field / hard error",
+        error(&"red")
+    );
+    println!(
+        "\t{}:     missing optional field / warning",
+        warn(&"yellow")
+    );
+    println!(
+        "\t{}/{}:  additional information",
+        blue(&"blue"),
+        "cyan".cyan()
+    );
+    println!("\t{}:      field OK", ok(&"green"));
 
     println!(
         "\n{}",
@@ -313,7 +313,7 @@ fn run(args: &Args) -> ExitCode {
 
     println!(
         "\n{}",
-        "======================== Current ========================".on_blue()
+        "======================== Currents =======================".on_blue()
     );
 
     try_extract_1d(&file, args, NC_G_NORM);
@@ -419,31 +419,7 @@ fn run(args: &Args) -> ExitCode {
         ),
     }
 
-    match NcCurrentBuilder::new(&args.path, Linear).build() {
-        Ok(current) => {
-            println!(
-                "{} {}: builds successfully {SUCCESS}",
-                emoji(&BUILD),
-                ok(&"Current")
-            );
-            if args.v {
-                println!("{current:#?}")
-            }
-            if current.g_values().iter().all(|v| v.is_finite()) {
-                report.g_norm = ReportStatus::Ok
-            }
-            if current.i_values().iter().all(|v| v.is_finite()) {
-                report.i_norm = ReportStatus::Ok
-            }
-        }
-        Err(err) => eprintln!(
-            "{} {}:  build failed ({})",
-            emoji(&ERROR),
-            error(&"Current"),
-            error(&err)
-        ),
-    }
-    match NcBfieldBuilder::new(&args.path, Bilinear).build() {
+    match NcBfieldBuilder::new(&args.path, Linear, Bilinear).build() {
         Ok(bfield) => {
             println!(
                 "{} {}: builds successfully {SUCCESS}",
@@ -455,6 +431,12 @@ fn run(args: &Args) -> ExitCode {
             }
             if bfield.theta_array_padded().iter().all(|v| v.is_finite()) {
                 report.theta = ReportStatus::Ok
+            }
+            if bfield.g_values().iter().all(|v| v.is_finite()) {
+                report.g_norm = ReportStatus::Ok
+            }
+            if bfield.i_values().iter().all(|v| v.is_finite()) {
+                report.i_norm = ReportStatus::Ok
             }
             if bfield.b_array_padded().is_all_nan() {
                 report.b_norm = ReportStatus::Ok

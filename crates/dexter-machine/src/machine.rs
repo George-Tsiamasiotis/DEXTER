@@ -2,7 +2,7 @@
 
 use std::ops::Deref;
 
-use crate::{Bfield, Current, Efield, Geometry, Perturbation, Qfactor};
+use crate::{Bfield, Efield, Geometry, Perturbation, Qfactor};
 use crate::{FluxCoordinateState, MagneticFlux, MagneticFluxKind, NoEfield};
 
 /// To be used when no perturbation is passed, to avoid calling `unwrap()` every time.
@@ -19,36 +19,29 @@ const NO_EFIELD: NoEfield = NoEfield;
 pub struct MachineBuilder<'obj> {
     geometry: Option<&'obj dyn Geometry>,
     qfactor: &'obj dyn Qfactor,
-    current: &'obj dyn Current,
     bfield: &'obj dyn Bfield,
     efield: Option<&'obj dyn Efield>,
     perturbation: Option<&'obj Perturbation>,
 }
 
 impl<'obj> MachineBuilder<'obj> {
-    /// Creates a new `MachineBuilder` from the machine's q-factor, plasma current and magnetic field.
+    /// Creates a new `MachineBuilder` from the machine's q-factor, and magnetic field.
     ///
     /// # Example
     ///
     /// ```
     /// # use dexter_machine::*;
     /// let qfactor = UnityQfactor::new(MagneticFlux::Toroidal(0.1));
-    /// let current = LarCurrent;
     /// let bfield = LarBfield;
     ///
-    /// let builder = MachineBuilder::new(&qfactor, &current, &bfield);
+    /// let builder = MachineBuilder::new(&qfactor, &bfield);
     /// # Ok::<_, MachineError>(())
     /// ```
     #[must_use]
-    pub fn new(
-        qfactor: &'obj dyn Qfactor,
-        current: &'obj dyn Current,
-        bfield: &'obj dyn Bfield,
-    ) -> Self {
+    pub fn new(qfactor: &'obj dyn Qfactor, bfield: &'obj dyn Bfield) -> Self {
         Self {
             geometry: None,
             qfactor,
-            current,
             bfield,
             efield: None,
             perturbation: None,
@@ -66,10 +59,9 @@ impl<'obj> MachineBuilder<'obj> {
     /// # use dexter_machine::*;
     /// let geometry = LarGeometry::new(2.5, 1.75, 0.5);
     /// let qfactor = UnityQfactor::new(MagneticFlux::Toroidal(0.1));
-    /// let current = LarCurrent;
     /// let bfield = LarBfield;
     ///
-    /// let builder = MachineBuilder::new(&qfactor, &current, &bfield)
+    /// let builder = MachineBuilder::new(&qfactor, &bfield)
     ///     .with_geometry(&geometry);
     /// # Ok::<_, MachineError>(())
     /// ```
@@ -87,12 +79,10 @@ impl<'obj> MachineBuilder<'obj> {
     /// # use dexter_machine::*;
     /// let lcfs = MagneticFlux::Toroidal(0.1);
     /// let qfactor = UnityQfactor::new(lcfs);
-    /// let current = LarCurrent;
     /// let bfield = LarBfield;
     /// let efield = GaussianEfield::new(5e-4, lcfs * 0.9, 0.02 * lcfs.value());
     ///
-    /// let builder = MachineBuilder::new(&qfactor, &current, &bfield)
-    ///     .with_efield(&efield);
+    /// let builder = MachineBuilder::new(&qfactor, &bfield).with_efield(&efield);
     /// # Ok::<_, MachineError>(())
     /// ```
     #[must_use]
@@ -111,15 +101,13 @@ impl<'obj> MachineBuilder<'obj> {
     /// # use dexter_machine::*;
     /// let lcfs = MagneticFlux::Toroidal(0.45);
     /// let qfactor = UnityQfactor::new(lcfs);
-    /// let current = LarCurrent;
     /// let bfield = LarBfield;
     /// let perturbation = Perturbation::new(vec![
     ///     Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 2, 0.0)),
     ///     Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 3, 0.0)),
     /// ]);
     ///
-    /// let builder = MachineBuilder::new(&qfactor, &current, &bfield)
-    ///     .with_perturbation(&perturbation);
+    /// let builder = MachineBuilder::new(&qfactor, &bfield).with_perturbation(&perturbation);
     /// # Ok::<_, MachineError>(())
     /// ```
     #[must_use]
@@ -132,7 +120,7 @@ impl<'obj> MachineBuilder<'obj> {
     ///
     /// # Panics
     ///
-    /// This constructor panics of the `qfactor`, `current`, `bfield` and `efield` objects do not
+    /// This constructor panics of the `qfactor`, `bfield`, `efield` and `perturbation` objects do not
     /// have a common `good` flux coordinate.
     ///
     /// # Example
@@ -142,7 +130,6 @@ impl<'obj> MachineBuilder<'obj> {
     /// let lcfs = MagneticFlux::Toroidal(0.45);
     /// let geometry = LarGeometry::new(2.5, 1.75, 0.5);
     /// let qfactor = UnityQfactor::new(MagneticFlux::Toroidal(0.1));
-    /// let current = LarCurrent;
     /// let bfield = LarBfield;
     /// let efield = GaussianEfield::new(5e-4, lcfs * 0.9, 0.02 * lcfs.value());
     /// let perturbation = Perturbation::new(vec![
@@ -150,7 +137,7 @@ impl<'obj> MachineBuilder<'obj> {
     ///     Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 3, 0.0)),
     /// ]);
     ///
-    /// let machine = MachineBuilder::new(&qfactor, &current, &bfield)
+    /// let machine = MachineBuilder::new(&qfactor, &bfield)
     ///     .with_geometry(&geometry)
     ///     .with_efield(&efield)
     ///     .with_perturbation(&perturbation)
@@ -168,12 +155,15 @@ impl<'obj> MachineBuilder<'obj> {
 /// This object only holds references to the machine objects.
 ///
 /// Should be created with a [`MachineBuilder`].
+///
+/// # See also
+///
+/// + [`OwnedMachine`]: Utility type like `Machine`, but **owns** the objects.
 #[derive(Debug, Clone, Copy)]
 #[expect(clippy::missing_docs_in_private_items, reason = "self-explanatory")]
 pub struct Machine<'obj> {
     geometry: Option<&'obj dyn Geometry>,
     qfactor: &'obj dyn Qfactor,
-    current: &'obj dyn Current,
     bfield: &'obj dyn Bfield,
     efield: &'obj dyn Efield,
     perturbation: &'obj Perturbation,
@@ -184,13 +174,12 @@ impl<'obj> Machine<'obj> {
     ///
     /// # Panics
     ///
-    /// This constructor panics of the `qfactor`, `current`, `bfield` and `efield` objects do not
+    /// This constructor panics of the `qfactor`, `bfield`, `efield` and `perturbation` objects do not
     /// have a common `good` flux coordinate.
     #[must_use]
     pub(crate) fn build(builder: MachineBuilder<'obj>) -> Self {
         let geometry = builder.geometry;
         let qfactor = builder.qfactor;
-        let current = builder.current;
         let bfield = builder.bfield;
         let efield = builder.efield.unwrap_or(&NO_EFIELD);
         let perturbation = builder.perturbation.unwrap_or(ZERO_PERTURBATION);
@@ -198,24 +187,21 @@ impl<'obj> Machine<'obj> {
         use FluxCoordinateState::*;
         match (
             qfactor.psit_state(),
-            current.psit_state(),
             bfield.psit_state(),
             efield.psit_state(),
             qfactor.psip_state(),
-            current.psip_state(),
             bfield.psip_state(),
             efield.psip_state(),
         ) {
-            (Good, Good, Good, Good, _, _, _, _) | (_, _, _, _, Good, Good, Good, Good) => (),
-            _ => panic!(
-                "'qfactor', 'current' and 'bfield' must have a common 'good' flux coordinate"
-            ),
+            (Good, Good, Good, _, _, _) | (_, _, _, Good, Good, Good) => (),
+            _ => {
+                panic!("'qfactor', 'bfield' and 'efield' must have a common 'good' flux coordinate")
+            }
         };
 
         Machine {
             geometry,
             qfactor,
-            current,
             bfield,
             efield,
             perturbation,
@@ -244,8 +230,8 @@ impl<'obj> Machine<'obj> {
         self.qfactor.psip_last()
     }
 
-    /// Returns the [`Good`] if `ψt` is a good coordinate for `self.qfactor()`, `self.current()`
-    /// and `self.bfield()`, else [`Bad`].
+    /// Returns the [`Good`] if `ψt` is a good coordinate for `self.qfactor()`, `self.bfield()`
+    /// `self.efield()` and `self.perturbation()`, else [`Bad`].
     ///
     /// [`Good`]: FluxCoordinateState::Good
     /// [`Bad`]: FluxCoordinateState::Bad
@@ -263,7 +249,6 @@ impl<'obj> Machine<'obj> {
         }
 
         if (self.qfactor.psit_state() == Good)
-            && (self.current.psit_state() == Good)
             && (self.bfield.psit_state() == Good)
             && (self.efield.psit_state() == Good)
             && pertubration_ok
@@ -274,8 +259,8 @@ impl<'obj> Machine<'obj> {
         }
     }
 
-    /// Returns the [`Good`] if `ψp` is a good coordinate for `self.qfactor()`, `self.current()`
-    /// and `self.bfield()`, else [`Bad`].
+    /// Returns the [`Good`] if `ψp` is a good coordinate for `self.qfactor()`, `self.bfield()`
+    /// `self.efield()` and `self.perturbation()`, else [`Bad`].
     ///
     /// [`Good`]: FluxCoordinateState::Good
     /// [`Bad`]: FluxCoordinateState::Bad
@@ -293,7 +278,6 @@ impl<'obj> Machine<'obj> {
         }
 
         if (self.qfactor.psip_state() == Good)
-            && (self.current.psip_state() == Good)
             && (self.bfield.psip_state() == Good)
             && (self.efield.psip_state() == Good)
             && pertubration_ok
@@ -335,9 +319,8 @@ impl<'obj> Machine<'obj> {
     /// ```
     /// # use dexter_machine::*;
     /// # let qfactor = UnityQfactor::new(MagneticFlux::Toroidal(0.1));
-    /// # let current = LarCurrent;
     /// # let bfield = LarBfield;
-    /// # let machine = MachineBuilder::new(&qfactor, &current, &bfield).build();
+    /// # let machine = MachineBuilder::new(&qfactor, &bfield).build();
     /// let flux_kind = machine.good_flux();
     /// let last = machine.last(flux_kind);
     ///
@@ -374,12 +357,6 @@ impl<'obj> Machine<'obj> {
         self.qfactor
     }
 
-    /// Returns a reference to the [`Current`] object.
-    #[must_use]
-    pub fn current(&self) -> &dyn Current {
-        self.current
-    }
-
     /// Returns a reference to the [`Bfield`] object.
     #[must_use]
     pub fn bfield(&self) -> &dyn Bfield {
@@ -407,20 +384,51 @@ impl<'obj> Machine<'obj> {
 pub struct OwnedMachine {
     pub geometry: Option<Box<dyn Geometry>>,
     pub qfactor: Box<dyn Qfactor>,
-    pub current: Box<dyn Current>,
     pub bfield: Box<dyn Bfield>,
     pub efield: Box<dyn Efield>,
     pub perturbation: Box<Perturbation>,
 }
 
 impl OwnedMachine {
+    /// Creates a new `OwnedMachine` by consuming a [`Qfactor`] and a [`Bfield`].
+    #[must_use]
+    pub fn new(qfactor: Box<dyn Qfactor>, bfield: Box<dyn Bfield>) -> Self {
+        Self {
+            geometry: None,
+            qfactor,
+            bfield,
+            efield: Box::new(NoEfield),
+            perturbation: Box::new(Perturbation::zero()),
+        }
+    }
+
+    /// Adds a [`Geometry`] to `self`.
+    #[must_use]
+    pub fn with_geometry(mut self, geometry: Box<dyn Geometry>) -> Self {
+        self.geometry = Some(geometry);
+        self
+    }
+
+    /// Adds an [`Efield`] to `self`.
+    #[must_use]
+    pub fn with_efield(mut self, efield: Box<dyn Efield>) -> Self {
+        self.efield = efield;
+        self
+    }
+
+    /// Adds a [`Perturbation`] to `self`.
+    #[must_use]
+    pub fn with_perturbation(mut self, perturbation: Perturbation) -> Self {
+        self.perturbation = Box::new(perturbation);
+        self
+    }
+
     /// Creates a [`Machine`] by creating references to self's fields.
     #[must_use]
     pub fn as_ref(&self) -> Machine<'_> {
         Machine {
             geometry: self.geometry(),
             qfactor: self.qfactor(),
-            current: self.current(),
             bfield: self.bfield(),
             efield: self.efield(),
             perturbation: self.perturbation(),
@@ -437,12 +445,6 @@ impl OwnedMachine {
     #[must_use]
     pub fn qfactor(&self) -> &dyn Qfactor {
         self.qfactor.deref()
-    }
-
-    /// Returns a reference to the owned [`Current`] object.
-    #[must_use]
-    pub fn current(&self) -> &dyn Current {
-        self.current.deref()
     }
 
     /// Returns a reference to the owned [`Bfield`] object.
@@ -473,12 +475,10 @@ mod test {
         let geometry = LarGeometry::new(2.5, 1.75, 0.5);
         let lcfs = geometry.psit_last();
         let qfactor = UnityQfactor::new(MagneticFlux::Toroidal(0.1));
-        let current = LarCurrent;
-        let bfield = LarBfield;
         let efield = GaussianEfield::new(5e-4, lcfs * 0.9, 0.02 * lcfs.value());
         let perturbation = Perturbation::zero();
 
-        let machine = MachineBuilder::new(&qfactor, &current, &bfield)
+        let machine = MachineBuilder::new(&qfactor, &LarBfield)
             .with_geometry(&geometry)
             .with_efield(&efield)
             .with_perturbation(&perturbation)
@@ -486,7 +486,6 @@ mod test {
 
         let _: Option<&dyn Geometry> = machine.geometry();
         let _: &dyn Qfactor = machine.qfactor();
-        let _: &dyn Current = machine.current();
         let _: &dyn Bfield = machine.bfield();
         let _: &dyn Efield = machine.efield();
         let _: &Perturbation = machine.perturbation();
@@ -497,7 +496,6 @@ mod test {
         let geometry = LarGeometry::new(2.5, 1.75, 0.5);
         let lcfs = geometry.psit_last();
         let qfactor = UnityQfactor::new(MagneticFlux::Toroidal(0.1));
-        let current = LarCurrent;
         let bfield = LarBfield;
         let efield = GaussianEfield::new(5e-4, lcfs * 0.9, 0.02 * lcfs.value());
         let perturbation = Perturbation::zero();
@@ -505,7 +503,6 @@ mod test {
         let owned_machine = OwnedMachine {
             geometry: Some(Box::new(geometry)),
             qfactor: Box::new(qfactor),
-            current: Box::new(current),
             bfield: Box::new(bfield),
             efield: Box::new(efield),
             perturbation: Box::new(perturbation),
@@ -513,7 +510,6 @@ mod test {
 
         let _: Option<&dyn Geometry> = owned_machine.geometry();
         let _: &dyn Qfactor = owned_machine.qfactor();
-        let _: &dyn Current = owned_machine.current();
         let _: &dyn Bfield = owned_machine.bfield();
         let _: &dyn Efield = owned_machine.efield();
         let _: &Perturbation = owned_machine.perturbation();
@@ -522,7 +518,35 @@ mod test {
 
         let _: Option<&dyn Geometry> = machine.geometry();
         let _: &dyn Qfactor = machine.qfactor();
-        let _: &dyn Current = machine.current();
+        let _: &dyn Bfield = machine.bfield();
+        let _: &dyn Efield = machine.efield();
+        let _: &Perturbation = machine.perturbation();
+    }
+
+    #[test]
+    fn owned_machine_new() {
+        let geometry = LarGeometry::new(2.5, 1.75, 0.5);
+        let lcfs = geometry.psit_last();
+        let qfactor = UnityQfactor::new(MagneticFlux::Toroidal(0.1));
+        let bfield = LarBfield;
+        let efield = GaussianEfield::new(5e-4, lcfs * 0.9, 0.02 * lcfs.value());
+        let perturbation = Perturbation::zero();
+
+        let owned_machine = OwnedMachine::new(qfactor.into(), bfield.into())
+            .with_geometry(geometry.into())
+            .with_efield(efield.into())
+            .with_perturbation(perturbation);
+
+        let _: Option<&dyn Geometry> = owned_machine.geometry();
+        let _: &dyn Qfactor = owned_machine.qfactor();
+        let _: &dyn Bfield = owned_machine.bfield();
+        let _: &dyn Efield = owned_machine.efield();
+        let _: &Perturbation = owned_machine.perturbation();
+
+        let machine = owned_machine.as_ref();
+
+        let _: Option<&dyn Geometry> = machine.geometry();
+        let _: &dyn Qfactor = machine.qfactor();
         let _: &dyn Bfield = machine.bfield();
         let _: &dyn Efield = machine.efield();
         let _: &Perturbation = machine.perturbation();

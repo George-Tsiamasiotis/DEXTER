@@ -12,13 +12,11 @@ use ndarray::{ArrayView1, Axis};
 fn different_stepping_methods() {
     let lcfs = MagneticFlux::Toroidal(0.45);
     let qfactor = UnityQfactor::new(MagneticFlux::Toroidal(0.5));
-    let current = LarCurrent;
-    let bfield = LarBfield;
     let perturbation = Perturbation::new(vec![
         Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 2, 0.0)),
         Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 4, 0.0)),
     ]);
-    let machine = MachineBuilder::new(&qfactor, &current, &bfield).with_perturbation(&perturbation).build();
+    let machine = MachineBuilder::new(&qfactor, &LarBfield).with_perturbation(&perturbation).build();
 
     let energy_params =  SolverParams{
             method: SteppingMethod::EnergyAdaptiveStep{

@@ -182,7 +182,7 @@ impl InitialConditions {
     ///
     /// This method only alters the `rho`, `pzeta` and `state` fields. The `status` field must be
     /// set by the caller depending on the return value.
-    #[expect(clippy::min_ident_chars, reason = "current, perturbation")]
+    #[expect(clippy::min_ident_chars, reason = "bfield, perturbation")]
     fn evaluate(&mut self, machine: Machine) -> Result<(), SimulationError> {
         // Recomputing `pzeta` when calling `state.evaluate` leads to machine precision errors. This
         // can be a problem when initializing multiple particles with the same pzeta, so we store
@@ -202,7 +202,7 @@ impl InitialConditions {
                 MagneticFluxKind::Toroidal => machine.qfactor().eval_other(flux, acc)?,
                 MagneticFluxKind::Poloidal => flux,
             };
-            let g = machine.current().eval_g(flux, acc)?;
+            let g = machine.bfield().eval_g(flux, acc)?;
             let alpha = machine
                 .perturbation()
                 .eval_as(flux, theta, zeta, t, caches)?;
@@ -346,6 +346,8 @@ impl std::fmt::Debug for InitialConditions {
 #[cfg(test)]
 mod test {
     use approx::assert_relative_eq;
+    use dexter_common::Interpolation1dType::{Akima, Cubic};
+    use dexter_common::Interpolation2dType::Bicubic;
     use dexter_machine::extract::{POLOIDAL_TEST_NETCDF_PATH, TEST_NETCDF_PATH};
     use dexter_machine::*;
     use std::{f64::consts::PI, path::PathBuf};
@@ -360,13 +362,11 @@ mod test {
     fn boozer_toroidal_initial_conditions() {
         let lcfs = Toroidal(0.05);
         let qfactor = ParabolicQfactor::new(1.1, 3.9, lcfs);
-        let current = LarCurrent;
-        let bfield = LarBfield;
         let perturbation = Perturbation::new(vec![
             Box::new(StaticFluteMode::new(1e-4, lcfs, 1, 2, 0.0)),
             Box::new(StaticFluteMode::new(1e-5, lcfs, 1, 3, 0.0)),
         ]);
-        let machine = MachineBuilder::new(&qfactor, &current, &bfield)
+        let machine = MachineBuilder::new(&qfactor, &LarBfield)
             .with_perturbation(&perturbation)
             .build();
 
@@ -398,13 +398,8 @@ mod test {
         let qfactor = NcQfactorBuilder::new(&path, Interpolation1dType::Steffen)
             .build()
             .unwrap();
-        let current = NcCurrentBuilder::new(&path, Interpolation1dType::Steffen)
-            .build()
-            .unwrap();
-        let bfield = NcBfieldBuilder::new(&path, Interpolation2dType::Bicubic)
-            .build()
-            .unwrap();
-        let machine = MachineBuilder::new(&qfactor, &current, &bfield).build();
+        let bfield = NcBfieldBuilder::new(&path, Cubic, Bicubic).build().unwrap();
+        let machine = MachineBuilder::new(&qfactor, &bfield).build();
 
         let mut poloidal = InitialConditions::boozer(0.0, Poloidal(0.02), PI, PI, 1e-4, 1e-6);
         assert_eq!(poloidal.status, Instantiated);
@@ -431,13 +426,11 @@ mod test {
     fn mixed_toroidal_initial_conditions() {
         let lcfs = Toroidal(0.05);
         let qfactor = ParabolicQfactor::new(1.1, 3.9, lcfs);
-        let current = LarCurrent;
-        let bfield = LarBfield;
         let perturbation = Perturbation::new(vec![
             Box::new(StaticFluteMode::new(1e-4, lcfs, 1, 2, 0.0)),
             Box::new(StaticFluteMode::new(1e-5, lcfs, 1, 3, 0.0)),
         ]);
-        let machine = MachineBuilder::new(&qfactor, &current, &bfield)
+        let machine = MachineBuilder::new(&qfactor, &LarBfield)
             .with_perturbation(&perturbation)
             .build();
 
@@ -466,16 +459,9 @@ mod test {
     #[test]
     fn mixed_poloidal_initial_conditions() {
         let path = PathBuf::from(POLOIDAL_TEST_NETCDF_PATH);
-        let qfactor = NcQfactorBuilder::new(&path, Interpolation1dType::Steffen)
-            .build()
-            .unwrap();
-        let current = NcCurrentBuilder::new(&path, Interpolation1dType::Steffen)
-            .build()
-            .unwrap();
-        let bfield = NcBfieldBuilder::new(&path, Interpolation2dType::Bicubic)
-            .build()
-            .unwrap();
-        let machine = MachineBuilder::new(&qfactor, &current, &bfield).build();
+        let qfactor = NcQfactorBuilder::new(&path, Akima).build().unwrap();
+        let bfield = NcBfieldBuilder::new(&path, Akima, Bicubic).build().unwrap();
+        let machine = MachineBuilder::new(&qfactor, &bfield).build();
 
         let mut poloidal = InitialConditions::mixed(0.0, Poloidal(0.01), PI, PI, -0.027, 1e-6);
         assert_eq!(poloidal.coordinate_set, MixedPoloidal);
@@ -500,16 +486,9 @@ mod test {
     #[test]
     fn boozer_mixed_equivalence() {
         let path = PathBuf::from(TEST_NETCDF_PATH);
-        let qfactor = NcQfactorBuilder::new(&path, Interpolation1dType::Steffen)
-            .build()
-            .unwrap();
-        let current = NcCurrentBuilder::new(&path, Interpolation1dType::Steffen)
-            .build()
-            .unwrap();
-        let bfield = NcBfieldBuilder::new(&path, Interpolation2dType::Bicubic)
-            .build()
-            .unwrap();
-        let machine = MachineBuilder::new(&qfactor, &current, &bfield).build();
+        let qfactor = NcQfactorBuilder::new(&path, Akima).build().unwrap();
+        let bfield = NcBfieldBuilder::new(&path, Akima, Bicubic).build().unwrap();
+        let machine = MachineBuilder::new(&qfactor, &bfield).build();
 
         let mut boozer = InitialConditions::boozer(0.0, Toroidal(0.01), PI, PI, 1e-4, 1e-6);
         boozer.finalize(machine);

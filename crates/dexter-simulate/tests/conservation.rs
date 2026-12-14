@@ -12,17 +12,8 @@ use ndarray::Array1;
 fn owned_machine() -> OwnedMachine {
     const LCFS: MagneticFlux = MagneticFlux::Toroidal(0.0408163);
     let qfactor = ParabolicQfactor::new(1.1, 3.9, LCFS);
-    let current = LarCurrent;
-    let bfield = LarBfield;
     let efield = GaussianEfield::new(5e-2, LCFS * 0.9, 0.02 * LCFS.value());
-    OwnedMachine {
-        geometry: None,
-        qfactor: Box::new(qfactor),
-        current: Box::new(current),
-        bfield: Box::new(bfield),
-        efield: Box::new(efield),
-        perturbation: Box::new(Perturbation::zero()),
-    }
+    OwnedMachine::new(qfactor.into(), LarBfield.into()).with_efield(efield.into())
 }
 
 // ===============================================================================================
@@ -166,9 +157,7 @@ fn axisymmetric_time_dependent_modes_pzeta_adaptive() -> Result<(), MachineError
     use MagneticFlux::*;
     let lcfs = Toroidal(0.05);
     let qfactor = ParabolicQfactor::new(1.1, 3.9, lcfs);
-    let current = LarCurrent;
-    let bfield = LarBfield;
-    let mut machine = MachineBuilder::new(&qfactor, &current, &bfield).build();
+    let mut machine = MachineBuilder::new(&qfactor, &LarBfield).build();
 
     let flux_array = MagneticFluxArray::Toroidal(Array1::linspace(0.0, lcfs.value(), 50));
     let phi_array = 3e-5 * flux_array.values().sqrt();
@@ -278,9 +267,7 @@ fn non_axisymmetric_time_dependent_modes_eprime_adaptive() -> Result<(), Machine
     use MagneticFlux::*;
     let lcfs = Toroidal(0.05);
     let qfactor = ParabolicQfactor::new(1.1, 3.9, lcfs);
-    let current = LarCurrent;
-    let bfield = LarBfield;
-    let mut machine = MachineBuilder::new(&qfactor, &current, &bfield).build();
+    let mut machine = MachineBuilder::new(&qfactor, &LarBfield).build();
 
     let flux_array = MagneticFluxArray::Toroidal(Array1::linspace(0.0, lcfs.value(), 50));
     let phi_array = 3e-5 * flux_array.values().sqrt();

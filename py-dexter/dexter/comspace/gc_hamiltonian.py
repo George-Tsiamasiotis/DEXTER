@@ -54,6 +54,12 @@ class GCHamiltonian(_ReprStrImpl):
         mu
             The $\mu$ constant of motion.
 
+        Note
+        ----
+
+        This method can evaluate the Hamiltonian in both flux coordinates (e.g. for both kinds of `flux`),
+        as long as the needed conversion is defined by the `machine.qfactor` object.
+
         Example
         -------
 
@@ -63,7 +69,6 @@ class GCHamiltonian(_ReprStrImpl):
         >>> machine = dex.Machine(
         ...     geometry=geometry,
         ...     qfactor=dex.ParabolicQfactor(qaxis=1.1, qlast=3.9, lcfs=LCFS),
-        ...     current=dex.LarCurrent(),
         ...     bfield=dex.LarBfield(),
         ... )
         >>>
@@ -81,7 +86,6 @@ class GCHamiltonian(_ReprStrImpl):
 
         return _PyGCHamiltonian.eval(
             qfactor=machine.qfactor._r,
-            current=machine.current._r,
             bfield=machine.bfield._r,
             efield=machine.efield._r,
             theta=theta,
@@ -156,7 +160,6 @@ class GCHamiltonian(_ReprStrImpl):
 
         return _PyGCHamiltonian.eval_array(
             qfactor=machine.qfactor._r,
-            current=machine.current._r,
             bfield=machine.bfield._r,
             efield=machine.efield._r,
             theta_array=_into_pyarray1f64(theta_array),
@@ -241,7 +244,6 @@ class GCHamiltonian(_ReprStrImpl):
 
         return _PyGCHamiltonian.eval_grid(
             qfactor=machine.qfactor._r,
-            current=machine.current._r,
             bfield=machine.bfield._r,
             efield=machine.efield._r,
             theta_array=_into_pyarray1f64(theta_array),
@@ -297,10 +299,9 @@ class GCHamiltonian(_ReprStrImpl):
         >>> geometry = dex.LarGeometry(1, 1.75, 0.5)
         >>> LCFS = geometry.psit_last
         >>> machine = dex.Machine(
-        ... geometry=geometry,
-        ... qfactor=dex.ParabolicQfactor(qaxis=1.1, qlast=3.5, lcfs=LCFS),
-        ... current=dex.LarCurrent(),
-        ... bfield=dex.LarBfield(),
+        ...     geometry=geometry,
+        ...     qfactor=dex.ParabolicQfactor(qaxis=1.1, qlast=3.5, lcfs=LCFS),
+        ...     bfield=dex.LarBfield(),
         ... )
         >>>
         >>> num = 10
@@ -342,7 +343,6 @@ class GCHamiltonian(_ReprStrImpl):
         """
         return _PyGCHamiltonian.eval_rho_array(
             qfactor=machine.qfactor._r,
-            current=machine.current._r,
             bfield=machine.bfield._r,
             efield=machine.efield._r,
             theta_array=_into_pyarray1f64(theta_array),
@@ -394,7 +394,6 @@ class GCHamiltonian(_ReprStrImpl):
 
         return _PyGCHamiltonian.eval_rho_array_perturbed(
             qfactor=machine.qfactor._r,
-            current=machine.current._r,
             bfield=machine.bfield._r,
             efield=machine.efield._r,
             perturbation=machine.perturbation._r,
@@ -474,7 +473,6 @@ class GCHamiltonian(_ReprStrImpl):
 
         return _PyGCHamiltonian.eval_rho_array_line(
             qfactor=machine.qfactor._r,
-            current=machine.current._r,
             bfield=machine.bfield._r,
             efield=machine.efield._r,
             perturbation=machine.perturbation._r,
@@ -557,7 +555,6 @@ class GCHamiltonian(_ReprStrImpl):
 
         return _PyGCHamiltonian.eval_theta_dot_array(
             qfactor=machine.qfactor._r,
-            current=machine.current._r,
             bfield=machine.bfield._r,
             efield=machine.efield._r,
             theta_array=_into_pyarray1f64(theta_array),

@@ -2,10 +2,11 @@
 
 #![expect(clippy::unwrap_used, reason = "not important")]
 
+use dexter_common::Interpolation1dType::Cubic;
 use dexter_machine::MachineBuilder;
 use dexter_machine::extract::TOROIDAL_TEST_NETCDF_PATH;
 use dexter_machine::{
-    Interpolation1dType::Steffen, Interpolation2dType::Bicubic, NcBfieldBuilder, NcCurrentBuilder,
+    Interpolation1dType::Steffen, Interpolation2dType::Bicubic, NcBfieldBuilder,
     NcFluteModeBuilder, NcQfactorBuilder, Perturbation, PhaseMethod,
 };
 use dexter_simulate::{InitialConditions, IntegrationStatus, MagneticFlux, Particle, SolverParams};
@@ -13,9 +14,8 @@ use std::path::Path;
 
 fn main() {
     let path = Path::new("crates/dexter-simulate").join(TOROIDAL_TEST_NETCDF_PATH);
-    let qfactor = NcQfactorBuilder::new(&path, Steffen).build().unwrap();
-    let current = NcCurrentBuilder::new(&path, Steffen).build().unwrap();
-    let bfield = NcBfieldBuilder::new(&path, Bicubic).build().unwrap();
+    let qfactor = NcQfactorBuilder::new(&path, Cubic).build().unwrap();
+    let bfield = NcBfieldBuilder::new(&path, Cubic, Bicubic).build().unwrap();
     let perturbation = Perturbation::new(vec![
         Box::new(
             NcFluteModeBuilder::new(&path, Steffen, 2, 1)
@@ -30,7 +30,7 @@ fn main() {
                 .unwrap(),
         ),
     ]);
-    let machine = MachineBuilder::new(&qfactor, &current, &bfield)
+    let machine = MachineBuilder::new(&qfactor, &bfield)
         .with_perturbation(&perturbation)
         .build();
 

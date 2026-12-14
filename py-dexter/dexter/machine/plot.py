@@ -8,7 +8,7 @@ plot_qfactor
     Plots a [`QfactorObject`][dexter.QfactorObject]'s
     $q(\psi_t)$, $q(\psi_p)$, $q'(\psi_t)$, $q'(\psi_p)$, $\psi_p(\psi_t)$ and $\psi_t(\psi_p)$.
 plot_current
-    Plots a [`CurrentObject`][dexter.CurrentObject]'s $g$, $I$ and their derivatives, with respect
+    Plots a [`BfieldObject`][dexter.BfieldObject]'s $g$, $I$ and their derivatives, with respect
     to $\psi_t$ and $\psi_p$.
 plot_bfield
     Plots a [`BfieldObject`][dexter.BfieldObject]'s $B$ and its derivatives on the $R-Z$ plane.
@@ -32,7 +32,7 @@ from dexter.types import Array1, Array2, MagneticFluxKind
 from dexter.machine.machine import Machine
 from dexter.machine.base import MachineObject
 from dexter.machine.qfactors import ArrayQfactor, NcQfactor, QfactorObject
-from dexter.machine.currents import NcCurrent
+from dexter.machine.bfields import NcBfield
 from dexter.machine.modes import ArrayFluteMode, StaticFluteMode, ModeObject
 from dexter.comspace.curve import StationaryCurve
 
@@ -59,7 +59,7 @@ def plot_qfactor(
     points
         The number of points on which to evaluate the flux in each plot.
     data
-        Whether or not to plot the data points, if `#!python machine.current.machine_type == "Numerical"`.
+        Whether or not to plot the data points, if `#!python machine.bfield.machine_type == "Numerical"`.
     show
         Whether or not to call `plt.show()`.
 
@@ -359,7 +359,7 @@ def plot_current(
     data: bool = False,
     show: bool = True,
 ) -> tuple[Figure, tuple[Axes, Axes]]:
-    r"""Plots a [`CurrentObject`][dexter.CurrentObject]'s $g$, $I$ and their derivatives, with respect to
+    r"""Plots a [`BfieldObject`][dexter.BfieldObject]'s $g$, $I$ and their derivatives, with respect to
     $\psi_t$ and $\psi_p$.
 
     The second order derivatives of $g$ and $I$ are plotted as well, but in arbitrary units and origin.
@@ -367,14 +367,14 @@ def plot_current(
     Parameters
     ----------
     machine
-        The machine containing the current object.
+        The machine containing the bfield object.
     flux
         The kind of magnetic flux with respect to which to plot. If the toroidal flux is not a
         good coordinate, the poloidal flux is attempted.
     points
         The number of points on which to evaluate the flux in each plot.
     data
-        Whether or not to plot the data points, if `#!python machine.current.machine_type == "Numerical"`.
+        Whether or not to plot the data points, if `#!python machine.bfield.machine_type == "Numerical"`.
     show
         Whether or not to call `plt.show()`.
 
@@ -393,7 +393,7 @@ def plot_current(
     ```
 
     """
-    current = machine.current
+    bfield = machine.bfield
 
     fig = plt.figure(figsize=(7, 2.5))
     axes = fig.subplots(1, 2)
@@ -402,7 +402,7 @@ def plot_current(
     twg = axg.twinx()
     twi = axi.twinx()
 
-    flux = _resolve_magnetic_flux_kind(current, flux)
+    flux = _resolve_magnetic_flux_kind(bfield, flux)
 
     if flux == "Toroidal":
         lcfs = machine.psit_last
@@ -419,22 +419,22 @@ def plot_current(
     fluxes_norm = fluxes / lcfs.value
     eval_arg = {flux_arg_name: fluxes}
 
-    g_values = current.eval_g(**eval_arg)
-    i_values = current.eval_i(**eval_arg)
-    g_deriv_values = current.eval_g_deriv(**eval_arg)
-    i_deriv_values = current.eval_i_deriv(**eval_arg)
-    g_deriv2_values = current.eval_g_deriv2(**eval_arg)
-    i_deriv2_values = current.eval_i_deriv2(**eval_arg)
+    g_values = bfield.eval_g(**eval_arg)
+    i_values = bfield.eval_i(**eval_arg)
+    g_deriv_values = bfield.eval_g_deriv(**eval_arg)
+    i_deriv_values = bfield.eval_i_deriv(**eval_arg)
+    g_deriv2_values = bfield.eval_g_deriv2(**eval_arg)
+    i_deriv2_values = bfield.eval_i_deriv2(**eval_arg)
 
-    if data and current.machine_type == "Numerical":
-        current = cast(NcCurrent, current)
-        g_data = current.g_array
-        i_data = current.i_array
+    if data and bfield.machine_type == "Numerical":
+        bfield = cast(NcBfield, bfield)
+        g_data = bfield.g_array
+        i_data = bfield.i_array
         if flux == "Toroidal":
-            flux_data = cast(Array1, current.psit_array)
+            flux_data = cast(Array1, bfield.psit_array)
             flux_data_norm = flux_data / machine.psit_last.value
         else:
-            flux_data = cast(Array1, current.psip_array)
+            flux_data = cast(Array1, bfield.psip_array)
             flux_data_norm = flux_data / machine.psip_last.value
         DATA_COLOR = "k"
         DATA_MARKER = "."
@@ -583,7 +583,7 @@ def plot_bfield(
     Parameters
     ----------
     machine
-        The machine containing the current object.
+        The machine containing the bfield object.
     levels
         The number of contour levels.
     contour_points
@@ -738,7 +738,7 @@ def plot_mode(
     points
         The number of points on which to evaluate the flux in each plot.
     data
-        Whether or not to plot the data points, if `#!python machine.current.machine_type == "Numerical"`.
+        Whether or not to plot the data points, if `#!python machine.bfield.machine_type == "Numerical"`.
     show
         Whether or not to call `plt.show()`.
 

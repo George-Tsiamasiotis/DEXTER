@@ -53,7 +53,6 @@ class TestArrayFluteMode:
         machine = dex.Machine(
             geometry=dex.LarGeometry(baxis=1, raxis=raxis, rlast=rlast),
             qfactor=dex.ParabolicQfactor(1.1, 3.9, LCFS),
-            current=dex.LarCurrent(),
             bfield=dex.LarBfield(),
         )
         return dict(
@@ -208,8 +207,10 @@ class TestArrayFluteMode:
         _test_mode_base(mode)
 
     def test_custom_no_values(self):
+        _subs = self._subs()  # pyright: ignore
+        _subs.pop("machine")
         mode = dex.ArrayFluteMode.FromCustomValues(
-            **self._subs(),  # pyright: ignore
+            **_subs,  # pyright: ignore
         )
         assert mode.m == self.m
         assert mode.n == self.n
@@ -230,8 +231,10 @@ class TestArrayFluteMode:
         _test_mode_base(mode)
 
     def test_custom_alpha(self):
+        _subs = self._subs()  # pyright: ignore
+        _subs.pop("machine")
         mode = dex.ArrayFluteMode.FromCustomValues(
-            **self._subs(),  # pyright: ignore
+            **_subs,  # pyright: ignore
             alpha=self.alpha_array,
         )
         assert mode.m == self.m
@@ -253,8 +256,10 @@ class TestArrayFluteMode:
         _test_mode_base(mode)
 
     def test_custom_phi(self):
+        _subs = self._subs()  # pyright: ignore
+        _subs.pop("machine")
         mode = dex.ArrayFluteMode.FromCustomValues(
-            **self._subs(),  # pyright: ignore
+            **_subs,  # pyright: ignore
             phi=self.phi_array,
         )
         assert mode.m == self.m
@@ -275,8 +280,10 @@ class TestArrayFluteMode:
         _test_mode_base(mode)
 
     def test_custom_all(self):
+        _subs = self._subs()  # pyright: ignore
+        _subs.pop("machine")
         mode = dex.ArrayFluteMode.FromCustomValues(
-            **self._subs(),  # pyright: ignore
+            **_subs,  # pyright: ignore
             alpha=self.alpha_array,
             phi=self.phi_array,
             phase=self.phase_array,

@@ -12,6 +12,27 @@ from dexter._core import _py_get_max_threads, _py_set_num_threads
 # ================================================================================================
 
 
+def _try_use_latex():
+    import shutil
+
+    if not shutil.which("latex"):
+        import warnings
+
+        warnings.warn("No Latex installation was found")
+    else:
+        import matplotlib
+
+        matplotlib.rcParams["text.usetex"] = True
+
+
+def use_latex():
+    r"""Use $\LaTeX$ to render text in Matplotlib."""
+    _try_use_latex()
+
+
+# ================================================================================================
+
+
 def get_max_threads() -> int:
     """Returns the number of the device's available threads."""
     return _py_get_max_threads()

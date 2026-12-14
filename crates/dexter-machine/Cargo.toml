@@ -43,10 +43,6 @@ name = "bfield_evals"
 harness = false
 
 [[bench]]
-name = "current_evals"
-harness = false
-
-[[bench]]
 name = "mode_evals"
 harness = false
 

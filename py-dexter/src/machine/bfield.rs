@@ -14,7 +14,7 @@ use dexter::dexter_machine::*;
 
 #[pyclass(frozen, immutable_type, from_py_object)]
 #[derive(Clone)]
-pub struct PyLarBfield(Arc<LarBfield>);
+pub struct PyLarBfield(pub(crate) Arc<LarBfield>);
 
 #[pyclass(frozen, immutable_type, from_py_object)]
 #[derive(Clone)]
@@ -41,12 +41,14 @@ impl PyBfield {
     pub fn build_nc<'py>(
         _: Bound<'py, PyType>,
         path: String,
-        interp_type: String,
+        interp1d_type: String,
+        interp2d_type: String,
         padding: usize,
     ) -> Result<Self> {
         let path = std::path::PathBuf::from(path);
-        let typ = resolve_interpolation_2d_type(interp_type)?;
-        let builder = NcBfieldBuilder::new(&path, typ).with_padding(padding);
+        let typ1 = resolve_interpolation_1d_type(interp1d_type)?;
+        let typ2 = resolve_interpolation_2d_type(interp2d_type)?;
+        let builder = NcBfieldBuilder::new(&path, typ1, typ2).with_padding(padding);
         let bfield = builder.build()?;
         let inner = PyNcBfield(Arc::new(bfield));
         Ok(Self::Nc(inner))
@@ -110,6 +112,36 @@ impl PyBfield {
 
 #[pymethods] // Bfield Trait
 impl PyBfield {
+    pub fn eval_g(&self, psit: f64, psip: f64) -> Result<f64> {
+        let flux = flux_from_params(psit, psip);
+        Ok(self.inner().eval_g(flux, &mut Accelerator::new())?)
+    }
+
+    pub fn eval_i(&self, psit: f64, psip: f64) -> Result<f64> {
+        let flux = flux_from_params(psit, psip);
+        Ok(self.inner().eval_i(flux, &mut Accelerator::new())?)
+    }
+
+    pub fn eval_g_deriv(&self, psit: f64, psip: f64) -> Result<f64> {
+        let flux = flux_from_params(psit, psip);
+        Ok(self.inner().eval_g_deriv(flux, &mut Accelerator::new())?)
+    }
+
+    pub fn eval_i_deriv(&self, psit: f64, psip: f64) -> Result<f64> {
+        let flux = flux_from_params(psit, psip);
+        Ok(self.inner().eval_i_deriv(flux, &mut Accelerator::new())?)
+    }
+
+    pub fn eval_g_deriv2(&self, psit: f64, psip: f64) -> Result<f64> {
+        let flux = flux_from_params(psit, psip);
+        Ok(self.inner().eval_g_deriv2(flux, &mut Accelerator::new())?)
+    }
+
+    pub fn eval_i_deriv2(&self, psit: f64, psip: f64) -> Result<f64> {
+        let flux = flux_from_params(psit, psip);
+        Ok(self.inner().eval_i_deriv2(flux, &mut Accelerator::new())?)
+    }
+
     pub fn eval_b(&self, theta: f64, psit: f64, psip: f64) -> Result<f64> {
         let flux = flux_from_params(psit, psip);
         Ok(self
@@ -171,8 +203,13 @@ impl PyBfield {
     }
 
     #[getter]
-    pub fn interp_type(&self) -> Result<String> {
-        Ok(format!("{:?}", self.nc()?.interp_type()))
+    pub fn interp1d_type(&self) -> Result<String> {
+        Ok(format!("{:?}", self.nc()?.interp1d_type()))
+    }
+
+    #[getter]
+    pub fn interp2d_type(&self) -> Result<String> {
+        Ok(format!("{:?}", self.nc()?.interp2d_type()))
     }
 
     #[getter]
@@ -207,6 +244,8 @@ impl PyBfield {
     ) -> Result<Option<Bound<'py, PyArray1<f64>>>> {
         let bfield = self.nc()?;
         let values: &[f64] = match name {
+            "g_array" => bfield.g_values(),
+            "i_array" => bfield.i_values(),
             "theta_array" => bfield.theta_values(),
             "theta_array_padded" => bfield.theta_array_padded(),
             "psit_array" => match bfield.psit_values() {

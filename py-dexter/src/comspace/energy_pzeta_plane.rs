@@ -46,15 +46,9 @@ pub struct PyEnergyPzetaPlane(pub EnergyPzetaPlane);
 #[pymethods]
 impl PyEnergyPzetaPlane {
     #[new]
-    pub fn new(
-        qfactor: &PyQfactor,
-        current: &PyCurrent,
-        bfield: &PyBfield,
-        efield: &PyEfield,
-        mu: f64,
-    ) -> Self {
+    pub fn new(qfactor: &PyQfactor, bfield: &PyBfield, efield: &PyEfield, mu: f64) -> Self {
         // EnergyPzetaPlane does not use a Geometry or a Perturbation
-        let machine = MachineBuilder::new(qfactor.inner(), current.inner(), bfield.inner())
+        let machine = MachineBuilder::new(qfactor.inner(), bfield.inner())
             .with_efield(efield.inner())
             .build();
         Self(EnergyPzetaPlane::from_mu(machine, mu))
@@ -63,12 +57,11 @@ impl PyEnergyPzetaPlane {
     pub fn bifurcation_analysis(
         &mut self,
         qfactor: &PyQfactor,
-        current: &PyCurrent,
         bfield: &PyBfield,
         efield: &PyEfield,
         pzeta_array: PyReadonlyArray1<f64>,
     ) {
-        let machine = MachineBuilder::new(qfactor.inner(), current.inner(), bfield.inner())
+        let machine = MachineBuilder::new(qfactor.inner(), bfield.inner())
             .with_efield(efield.inner())
             .build();
         self.0
@@ -78,12 +71,11 @@ impl PyEnergyPzetaPlane {
     pub fn calculate_critical_points(
         &mut self,
         qfactor: &PyQfactor,
-        current: &PyCurrent,
         bfield: &PyBfield,
         efield: &PyEfield,
         pzeta_array: PyReadonlyArray1<f64>,
     ) {
-        let machine = MachineBuilder::new(qfactor.inner(), current.inner(), bfield.inner())
+        let machine = MachineBuilder::new(qfactor.inner(), bfield.inner())
             .with_efield(efield.inner())
             .build();
         self.0
@@ -93,12 +85,11 @@ impl PyEnergyPzetaPlane {
     pub fn calculate_boundary_extrema(
         &mut self,
         qfactor: &PyQfactor,
-        current: &PyCurrent,
         bfield: &PyBfield,
         efield: &PyEfield,
         pzeta_array: PyReadonlyArray1<f64>,
     ) {
-        let machine = MachineBuilder::new(qfactor.inner(), current.inner(), bfield.inner())
+        let machine = MachineBuilder::new(qfactor.inner(), bfield.inner())
             .with_efield(efield.inner())
             .build();
         self.0
@@ -108,11 +99,10 @@ impl PyEnergyPzetaPlane {
     pub fn classify_critical_points(
         &mut self,
         qfactor: &PyQfactor,
-        current: &PyCurrent,
         bfield: &PyBfield,
         efield: &PyEfield,
     ) {
-        let machine = MachineBuilder::new(qfactor.inner(), current.inner(), bfield.inner())
+        let machine = MachineBuilder::new(qfactor.inner(), bfield.inner())
             .with_efield(efield.inner())
             .build();
         self.0.classify_critical_points(machine);
@@ -121,11 +111,10 @@ impl PyEnergyPzetaPlane {
     pub fn classify_boundary_extrema(
         &mut self,
         qfactor: &PyQfactor,
-        current: &PyCurrent,
         bfield: &PyBfield,
         efield: &PyEfield,
     ) {
-        let machine = MachineBuilder::new(qfactor.inner(), current.inner(), bfield.inner())
+        let machine = MachineBuilder::new(qfactor.inner(), bfield.inner())
             .with_efield(efield.inner())
             .build();
         self.0.classify_boundary_extrema(machine);

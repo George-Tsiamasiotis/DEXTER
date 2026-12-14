@@ -500,8 +500,8 @@ pub trait Qfactor: MachineObject + Debug + Send + Sync {
     }
 }
 
-/// Plasma current related quantities computation.
-pub trait Current: MachineObject + Debug + Send + Sync {
+/// Magnetic field related quantities computation.
+pub trait Bfield: MachineObject + Debug + Send + Sync {
     /// Calculates the poloidal current `g(ψ)`.
     ///
     /// # Errors
@@ -515,14 +515,14 @@ pub trait Current: MachineObject + Debug + Send + Sync {
     /// # use std::path::PathBuf;
     /// # use rsl_interpolation::Accelerator;
     /// #
-    /// # let current = LarCurrent;
+    /// # let bfield = LarBfield;
     /// #
     /// let acc = &mut Accelerator::new();
     /// let psit = MagneticFlux::Toroidal(0.01);
     /// let psip = MagneticFlux::Poloidal(0.015);
     ///
-    /// let g_of_psit = current.eval_g(psit, acc)?;
-    /// let g_of_psip = current.eval_g(psip, acc)?;
+    /// let g_of_psit = bfield.eval_g(psit, acc)?;
+    /// let g_of_psip = bfield.eval_g(psip, acc)?;
     /// # Ok::<_, MachineError>(())
     /// ```
     fn eval_g(&self, flux: MagneticFlux, acc: &mut Accelerator) -> Result<f64, EvalError>;
@@ -540,14 +540,14 @@ pub trait Current: MachineObject + Debug + Send + Sync {
     /// # use std::path::PathBuf;
     /// # use rsl_interpolation::Accelerator;
     /// #
-    /// # let current = LarCurrent;
+    /// # let bfield = LarBfield;
     /// #
     /// let acc = &mut Accelerator::new();
     /// let psit = MagneticFlux::Toroidal(0.01);
     /// let psip = MagneticFlux::Poloidal(0.015);
     ///
-    /// let i_of_psit = current.eval_i(psit, acc)?;
-    /// let i_of_psip = current.eval_i(psip, acc)?;
+    /// let i_of_psit = bfield.eval_i(psit, acc)?;
+    /// let i_of_psip = bfield.eval_i(psip, acc)?;
     /// # Ok::<_, MachineError>(())
     /// ```
     fn eval_i(&self, flux: MagneticFlux, acc: &mut Accelerator) -> Result<f64, EvalError>;
@@ -565,14 +565,14 @@ pub trait Current: MachineObject + Debug + Send + Sync {
     /// # use std::path::PathBuf;
     /// # use rsl_interpolation::Accelerator;
     /// #
-    /// # let current = LarCurrent;
+    /// # let bfield = LarBfield;
     /// #
     /// let acc = &mut Accelerator::new();
     /// let psit = MagneticFlux::Toroidal(0.01);
     /// let psip = MagneticFlux::Poloidal(0.015);
     ///
-    /// let dg_dpsit = current.eval_g_deriv(psit, acc)?;
-    /// let dg_dpsip = current.eval_g_deriv(psip, acc)?;
+    /// let dg_dpsit = bfield.eval_g_deriv(psit, acc)?;
+    /// let dg_dpsip = bfield.eval_g_deriv(psip, acc)?;
     /// # Ok::<_, MachineError>(())
     /// ```
     fn eval_g_deriv(&self, flux: MagneticFlux, acc: &mut Accelerator) -> Result<f64, EvalError>;
@@ -590,14 +590,14 @@ pub trait Current: MachineObject + Debug + Send + Sync {
     /// # use std::path::PathBuf;
     /// # use rsl_interpolation::Accelerator;
     /// #
-    /// # let current = LarCurrent;
+    /// # let bfield = LarBfield;
     /// #
     /// let acc = &mut Accelerator::new();
     /// let psit = MagneticFlux::Toroidal(0.01);
     /// let psip = MagneticFlux::Poloidal(0.015);
     ///
-    /// let di_dpsit = current.eval_i_deriv(psit, acc)?;
-    /// let di_dpsip = current.eval_i_deriv(psip, acc)?;
+    /// let di_dpsit = bfield.eval_i_deriv(psit, acc)?;
+    /// let di_dpsip = bfield.eval_i_deriv(psip, acc)?;
     /// # Ok::<_, MachineError>(())
     /// ```
     fn eval_i_deriv(&self, flux: MagneticFlux, acc: &mut Accelerator) -> Result<f64, EvalError>;
@@ -615,14 +615,14 @@ pub trait Current: MachineObject + Debug + Send + Sync {
     /// # use std::path::PathBuf;
     /// # use rsl_interpolation::Accelerator;
     /// #
-    /// # let current = LarCurrent;
+    /// # let bfield = LarBfield;
     /// #
     /// let acc = &mut Accelerator::new();
     /// let psit = MagneticFlux::Toroidal(0.01);
     /// let psip = MagneticFlux::Poloidal(0.015);
     ///
-    /// let dg_dpsit2 = current.eval_g_deriv2(psit, acc)?;
-    /// let dg_dpsip2 = current.eval_g_deriv2(psip, acc)?;
+    /// let dg_dpsit2 = bfield.eval_g_deriv2(psit, acc)?;
+    /// let dg_dpsip2 = bfield.eval_g_deriv2(psip, acc)?;
     /// # Ok::<_, MachineError>(())
     /// ```
     fn eval_g_deriv2(&self, flux: MagneticFlux, acc: &mut Accelerator) -> Result<f64, EvalError>;
@@ -640,21 +640,18 @@ pub trait Current: MachineObject + Debug + Send + Sync {
     /// # use std::path::PathBuf;
     /// # use rsl_interpolation::Accelerator;
     /// #
-    /// # let current = LarCurrent;
+    /// # let bfield = LarBfield;
     /// #
     /// let acc = &mut Accelerator::new();
     /// let psit = MagneticFlux::Toroidal(0.01);
     /// let psip = MagneticFlux::Poloidal(0.015);
     ///
-    /// let di_dpsit2 = current.eval_i_deriv2(psit, acc)?;
-    /// let di_dpsip2 = current.eval_i_deriv2(psip, acc)?;
+    /// let di_dpsit2 = bfield.eval_i_deriv2(psit, acc)?;
+    /// let di_dpsip2 = bfield.eval_i_deriv2(psip, acc)?;
     /// # Ok::<_, MachineError>(())
     /// ```
     fn eval_i_deriv2(&self, flux: MagneticFlux, acc: &mut Accelerator) -> Result<f64, EvalError>;
-}
 
-/// Magnetic field related quantities computation.
-pub trait Bfield: MachineObject + Debug + Send + Sync {
     /// Calculates `B(ψ, θ)`.
     ///
     /// # Errors
@@ -667,9 +664,10 @@ pub trait Bfield: MachineObject + Debug + Send + Sync {
     /// # use dexter_machine::*;
     /// # use rsl_interpolation::*;
     /// # use std::path::PathBuf;
+    /// # use dexter_common::{Interpolation1dType::Linear, Interpolation2dType::Bilinear};
     /// #
     /// # let path = PathBuf::from("./netcdf.nc");
-    /// # let bfield = NcBfieldBuilder::new(&path, Interpolation2dType::Bilinear).build()?;
+    /// # let bfield = NcBfieldBuilder::new(&path, Linear, Bilinear).build()?;
     /// #
     /// let acc = &mut Accelerator2d::new();
     /// let psit = MagneticFlux::Toroidal(0.01);
@@ -698,9 +696,10 @@ pub trait Bfield: MachineObject + Debug + Send + Sync {
     /// # use dexter_machine::*;
     /// # use rsl_interpolation::*;
     /// # use std::path::PathBuf;
+    /// # use dexter_common::{Interpolation1dType::Linear, Interpolation2dType::Bilinear};
     /// #
     /// # let path = PathBuf::from("./netcdf.nc");
-    /// # let bfield = NcBfieldBuilder::new(&path, Interpolation2dType::Bilinear).build()?;
+    /// # let bfield = NcBfieldBuilder::new(&path, Linear, Bilinear).build()?;
     /// #
     /// let acc = &mut Accelerator2d::new();
     /// let psit = MagneticFlux::Toroidal(0.01);
@@ -729,9 +728,10 @@ pub trait Bfield: MachineObject + Debug + Send + Sync {
     /// # use dexter_machine::*;
     /// # use rsl_interpolation::*;
     /// # use std::path::PathBuf;
+    /// # use dexter_common::{Interpolation1dType::Linear, Interpolation2dType::Bilinear};
     /// #
     /// # let path = PathBuf::from("./netcdf.nc");
-    /// # let bfield = NcBfieldBuilder::new(&path, Interpolation2dType::Bilinear).build()?;
+    /// # let bfield = NcBfieldBuilder::new(&path, Linear, Bilinear).build()?;
     /// #
     /// let acc = &mut Accelerator2d::new();
     /// let psit = MagneticFlux::Toroidal(0.01);
@@ -760,9 +760,10 @@ pub trait Bfield: MachineObject + Debug + Send + Sync {
     /// # use dexter_machine::*;
     /// # use rsl_interpolation::*;
     /// # use std::path::PathBuf;
+    /// # use dexter_common::{Interpolation1dType::Linear, Interpolation2dType::Bilinear};
     /// #
     /// # let path = PathBuf::from("./netcdf.nc");
-    /// # let bfield = NcBfieldBuilder::new(&path, Interpolation2dType::Bilinear).build()?;
+    /// # let bfield = NcBfieldBuilder::new(&path, Linear, Bilinear).build()?;
     /// #
     /// let acc = &mut Accelerator2d::new();
     /// let psit = MagneticFlux::Toroidal(0.01);
@@ -791,9 +792,10 @@ pub trait Bfield: MachineObject + Debug + Send + Sync {
     /// # use dexter_machine::*;
     /// # use rsl_interpolation::*;
     /// # use std::path::PathBuf;
+    /// # use dexter_common::{Interpolation1dType::Linear, Interpolation2dType::Bilinear};
     /// #
     /// # let path = PathBuf::from("./netcdf.nc");
-    /// # let bfield = NcBfieldBuilder::new(&path, Interpolation2dType::Bilinear).build()?;
+    /// # let bfield = NcBfieldBuilder::new(&path, Linear, Bilinear).build()?;
     /// #
     /// let acc = &mut Accelerator2d::new();
     /// let psit = MagneticFlux::Toroidal(0.01);
@@ -822,9 +824,10 @@ pub trait Bfield: MachineObject + Debug + Send + Sync {
     /// # use dexter_machine::*;
     /// # use rsl_interpolation::*;
     /// # use std::path::PathBuf;
+    /// # use dexter_common::{Interpolation1dType::Linear, Interpolation2dType::Bilinear};
     /// #
     /// # let path = PathBuf::from("./netcdf.nc");
-    /// # let bfield = NcBfieldBuilder::new(&path, Interpolation2dType::Bilinear).build()?;
+    /// # let bfield = NcBfieldBuilder::new(&path, Linear, Bilinear).build()?;
     /// #
     /// let acc = &mut Accelerator2d::new();
     /// let psit = MagneticFlux::Toroidal(0.01);
@@ -1323,6 +1326,30 @@ pub trait Mode: MachineObject + DynModeClone + Debug + Send + Sync {
         cache: &mut ModeCache,
     ) -> Result<f64, EvalError>;
 }
+
+// ================================================================================================
+
+/// Convenient implementation for calling `obj.into()` when creating an `OwnedMachine`
+/// or `Perturbation`.
+macro_rules! impl_into_box_from_object {
+    ($trait: ident) => {
+        /// For convenience, mostly for test 'fixtures'.
+        impl<T> From<T> for Box<dyn $trait>
+        where
+            T: $trait + 'static,
+        {
+            fn from(value: T) -> Self {
+                Box::new(value)
+            }
+        }
+    };
+}
+
+impl_into_box_from_object!(Geometry);
+impl_into_box_from_object!(Qfactor);
+impl_into_box_from_object!(Bfield);
+impl_into_box_from_object!(Efield);
+impl_into_box_from_object!(Mode);
 
 // ================================================================================================
 

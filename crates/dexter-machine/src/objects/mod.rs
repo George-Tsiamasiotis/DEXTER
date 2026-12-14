@@ -4,7 +4,6 @@ pub(crate) mod flux_coordinate_array;
 pub(crate) mod getters;
 
 pub(crate) mod bfields;
-pub(crate) mod currents;
 pub(crate) mod efields;
 pub(crate) mod geometries;
 pub(crate) mod modes;

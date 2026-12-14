@@ -8,7 +8,6 @@ def test_analytical():
     machine = dex.Machine(
         geometry=dex.LarGeometry(2, 1.75, 0.5),
         qfactor=dex.UnityQfactor(lcfs),
-        current=dex.LarCurrent(),
         bfield=dex.LarBfield(),
     )
     machine.perturbation = dex.Perturbation(
@@ -26,7 +25,6 @@ def test_analytical():
     assert isinstance(machine.psip_last, dex.MagneticFlux)
     assert isinstance(machine.geometry, dex.GeometryObject)
     assert isinstance(machine.qfactor, dex.QfactorObject)
-    assert isinstance(machine.current, dex.CurrentObject)
     assert isinstance(machine.bfield, dex.BfieldObject)
     assert isinstance(machine.perturbation, dex.Perturbation)
     machine.__repr__()
@@ -37,7 +35,6 @@ def test_analytical_no_geometry():
     lcfs = dex.MagneticFlux.Toroidal(0.05)
     machine = dex.Machine(
         qfactor=dex.UnityQfactor(lcfs),
-        current=dex.LarCurrent(),
         bfield=dex.LarBfield(),
         perturbation=dex.Perturbation(
             [
@@ -70,7 +67,6 @@ def test_normalizations():
     machine = dex.Machine(
         geometry=dex.LarGeometry(2, 1.75, 0.5),
         qfactor=dex.UnityQfactor(lcfs),
-        current=dex.LarCurrent(),
         bfield=dex.LarBfield(),
         species="Deuterium",
     )
@@ -87,7 +83,6 @@ def test_gcmotion_units():
     machine = dex.Machine(
         geometry=geometry,
         qfactor=dex.UnityQfactor(LCFS),
-        current=dex.LarCurrent(),
         bfield=dex.LarBfield(),
         species="Deuterium",
     )

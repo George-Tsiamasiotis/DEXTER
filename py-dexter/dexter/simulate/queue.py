@@ -93,7 +93,6 @@ class Queue(_ReprStrImpl):
         """
         self._r.finalize_initial_conditions(
             qfactor=machine.qfactor._r,
-            current=machine.current._r,
             bfield=machine.bfield._r,
             efield=machine.efield._r,
             perturbation=machine.perturbation._r,
@@ -125,7 +124,6 @@ class Queue(_ReprStrImpl):
         >>> LCFS = dex.MagneticFlux.Toroidal(0.45)
         >>> machine = dex.Machine(
         ...     qfactor=dex.ParabolicQfactor(qaxis=1.1, qlast=4.1, lcfs=LCFS),
-        ...     current=dex.LarCurrent(),
         ...     bfield=dex.LarBfield(),
         ...     perturbation=dex.Perturbation(
         ...         [
@@ -162,7 +160,6 @@ class Queue(_ReprStrImpl):
             solver_params = SolverParams()
         self._r.integrate(
             qfactor=machine.qfactor._r,
-            current=machine.current._r,
             bfield=machine.bfield._r,
             efield=machine.efield._r,
             perturbation=machine.perturbation._r,
@@ -199,7 +196,6 @@ class Queue(_ReprStrImpl):
         >>> LCFS = dex.MagneticFlux.Toroidal(0.45)
         >>> machine = dex.Machine(
         ...     qfactor=dex.ParabolicQfactor(qaxis=1.1, qlast=4.1, lcfs=LCFS),
-        ...     current=dex.LarCurrent(),
         ...     bfield=dex.LarBfield(),
         ...     perturbation=dex.Perturbation(
         ...         [
@@ -237,7 +233,6 @@ class Queue(_ReprStrImpl):
             solver_params = SolverParams()
         self._r.intersect(
             qfactor=machine.qfactor._r,
-            current=machine.current._r,
             bfield=machine.bfield._r,
             efield=machine.efield._r,
             perturbation=machine.perturbation._r,
@@ -280,7 +275,6 @@ class Queue(_ReprStrImpl):
         >>> LCFS = dex.MagneticFlux.Toroidal(0.45)
         >>> machine = dex.Machine(
         ...     qfactor=dex.ParabolicQfactor(qaxis=1.1, qlast=4.1, lcfs=LCFS),
-        ...     current=dex.LarCurrent(),
         ...     bfield=dex.LarBfield(),
         ... )
         >>>
@@ -307,7 +301,6 @@ class Queue(_ReprStrImpl):
         solver_params._r._overwrite_store(store)
         self._r.close(
             qfactor=machine.qfactor._r,
-            current=machine.current._r,
             bfield=machine.bfield._r,
             efield=machine.efield._r,
             perturbation=machine.perturbation._r,
@@ -341,7 +334,6 @@ class Queue(_ReprStrImpl):
         >>> LCFS = dex.MagneticFlux.Toroidal(0.45)
         >>> machine = dex.Machine(
         ...     qfactor=dex.ParabolicQfactor(qaxis=1.1, qlast=4.1, lcfs=LCFS),
-        ...     current=dex.LarCurrent(),
         ...     bfield=dex.LarBfield(),
         ... )
         >>>
@@ -366,7 +358,6 @@ class Queue(_ReprStrImpl):
         # Whether or not to use `classify_common_mu` is handled on the rust side.
         self._r.classify(
             qfactor=machine.qfactor._r,
-            current=machine.current._r,
             bfield=machine.bfield._r,
             efield=machine.efield._r,
         )

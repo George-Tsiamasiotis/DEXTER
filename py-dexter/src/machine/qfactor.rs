@@ -14,7 +14,7 @@ use dexter::dexter_machine::*;
 
 #[pyclass(frozen, immutable_type, from_py_object)]
 #[derive(Clone)]
-pub struct PyUnityQfactor(Arc<UnityQfactor>);
+pub struct PyUnityQfactor(pub(crate) Arc<UnityQfactor>);
 
 #[pyclass(frozen, immutable_type, from_py_object)]
 #[derive(Clone)]

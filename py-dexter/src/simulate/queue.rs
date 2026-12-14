@@ -39,12 +39,11 @@ impl PyQueue {
     pub fn finalize_initial_conditions(
         &mut self,
         qfactor: &PyQfactor,
-        current: &PyCurrent,
         bfield: &PyBfield,
         efield: &PyEfield,
         perturbation: &PyPerturbation,
     ) {
-        let machine = MachineBuilder::new(qfactor.inner(), current.inner(), bfield.inner())
+        let machine = MachineBuilder::new(qfactor.inner(), bfield.inner())
             .with_efield(efield.inner())
             .with_perturbation(perturbation.inner())
             .build();
@@ -54,14 +53,13 @@ impl PyQueue {
     pub fn integrate(
         &mut self,
         qfactor: &PyQfactor,
-        current: &PyCurrent,
         bfield: &PyBfield,
         efield: &PyEfield,
         perturbation: &PyPerturbation,
         teval: (f64, f64),
         solver_params: &PySolverParams,
     ) {
-        let machine = MachineBuilder::new(qfactor.inner(), current.inner(), bfield.inner())
+        let machine = MachineBuilder::new(qfactor.inner(), bfield.inner())
             .with_efield(efield.inner())
             .with_perturbation(perturbation.inner())
             .build();
@@ -71,14 +69,13 @@ impl PyQueue {
     pub fn intersect(
         &mut self,
         qfactor: &PyQfactor,
-        current: &PyCurrent,
         bfield: &PyBfield,
         efield: &PyEfield,
         perturbation: &PyPerturbation,
         intersect_params: &PyIntersectParams,
         solver_params: &PySolverParams,
     ) -> PyResult<()> {
-        let machine = MachineBuilder::new(qfactor.inner(), current.inner(), bfield.inner())
+        let machine = MachineBuilder::new(qfactor.inner(), bfield.inner())
             .with_efield(efield.inner())
             .with_perturbation(perturbation.inner())
             .build();
@@ -95,28 +92,21 @@ impl PyQueue {
     pub fn close(
         &mut self,
         qfactor: &PyQfactor,
-        current: &PyCurrent,
         bfield: &PyBfield,
         efield: &PyEfield,
         perturbation: &PyPerturbation,
         periods: usize,
         solver_params: &PySolverParams,
     ) {
-        let machine = MachineBuilder::new(qfactor.inner(), current.inner(), bfield.inner())
+        let machine = MachineBuilder::new(qfactor.inner(), bfield.inner())
             .with_efield(efield.inner())
             .with_perturbation(perturbation.inner())
             .build();
         self.0.close(machine, periods, &solver_params.0);
     }
 
-    pub fn classify(
-        &mut self,
-        qfactor: &PyQfactor,
-        current: &PyCurrent,
-        bfield: &PyBfield,
-        efield: &PyEfield,
-    ) {
-        let machine = MachineBuilder::new(qfactor.inner(), current.inner(), bfield.inner())
+    pub fn classify(&mut self, qfactor: &PyQfactor, bfield: &PyBfield, efield: &PyEfield) {
+        let machine = MachineBuilder::new(qfactor.inner(), bfield.inner())
             .with_efield(efield.inner())
             .build();
 

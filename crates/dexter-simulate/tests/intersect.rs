@@ -20,9 +20,7 @@ fn lar_toroidal_intersect_unperturbed() {
     use MagneticFlux::*;
     let lcfs = Toroidal(0.45);
     let qfactor = UnityQfactor::new(lcfs);
-    let current = LarCurrent;
-    let bfield = LarBfield;
-    let machine = MachineBuilder::new(&qfactor, &current, &bfield).build();
+    let machine = MachineBuilder::new(&qfactor, &LarBfield).build();
 
     let initial = InitialConditions::boozer(0.0, Toroidal(0.02), 3.14, 0.0, 1e-4, 1e-6);
     let solver_params = SolverParams::default();
@@ -66,9 +64,8 @@ fn nc_poloidal_intersect_unperturbed() {
     use MagneticFlux::*;
     let path = PathBuf::from(POLOIDAL_TEST_NETCDF_PATH);
     let qfactor = NcQfactorBuilder::new(&path, Akima).build().unwrap();
-    let current = NcCurrentBuilder::new(&path, Akima).build().unwrap();
-    let bfield = NcBfieldBuilder::new(&path, Bicubic).build().unwrap();
-    let machine = MachineBuilder::new(&qfactor, &current, &bfield).build();
+    let bfield = NcBfieldBuilder::new(&path, Akima, Bicubic).build().unwrap();
+    let machine = MachineBuilder::new(&qfactor, &bfield).build();
 
     let initial = InitialConditions::boozer(0.0, Poloidal(0.1), 3.14, 0.0, 1e-4, 1e-6);
     let solver_params = SolverParams::default();
@@ -115,13 +112,12 @@ fn toroidal_poloidal_equivalence_const_theta() {
     use PhaseMethod::Interpolation;
     let path = PathBuf::from(TEST_NETCDF_PATH);
     let qfactor = NcQfactorBuilder::new(&path, Akima).build().unwrap();
-    let current = NcCurrentBuilder::new(&path, Akima).build().unwrap();
-    let bfield = NcBfieldBuilder::new(&path, Bicubic).build().unwrap();
+    let bfield = NcBfieldBuilder::new(&path,Akima, Bicubic).build().unwrap();
     let perturbation = Perturbation::new(vec![
         Box::new(NcFluteModeBuilder::new(&path, Akima, 2, 1).with_phase_method(Interpolation).build().unwrap()),
         Box::new(NcFluteModeBuilder::new(&path, Akima, 2, 2).with_phase_method(Interpolation).build().unwrap()),
     ]);
-    let machine = MachineBuilder::new(&qfactor, &current, &bfield).with_perturbation(&perturbation).build();
+    let machine = MachineBuilder::new(&qfactor , &bfield).with_perturbation(&perturbation).build();
 
     let solver_params = SolverParams::default();
 
@@ -172,13 +168,12 @@ fn toroidal_poloidal_equivalence_const_zeta() {
     use PhaseMethod::Interpolation;
     let path = PathBuf::from(TEST_NETCDF_PATH);
     let qfactor = NcQfactorBuilder::new(&path, Akima).build().unwrap();
-    let current = NcCurrentBuilder::new(&path, Akima).build().unwrap();
-    let bfield = NcBfieldBuilder::new(&path, Bicubic).build().unwrap();
+    let bfield = NcBfieldBuilder::new(&path, Akima, Bicubic).build().unwrap();
     let perturbation = Perturbation::new(vec![
         Box::new(NcFluteModeBuilder::new(&path, Akima, 2, 1).with_phase_method(Interpolation).build().unwrap()),
         Box::new(NcFluteModeBuilder::new(&path, Akima, 2, 2).with_phase_method(Interpolation).build().unwrap()),
     ]);
-    let machine = MachineBuilder::new(&qfactor, &current, &bfield).with_perturbation(&perturbation).build();
+    let machine = MachineBuilder::new(&qfactor, &bfield).with_perturbation(&perturbation).build();
 
 
     let solver_params = SolverParams::default();
@@ -228,9 +223,7 @@ fn lar_toroidal_intersect_time_dependent_mode() {
     use MagneticFlux::*;
     let lcfs = Toroidal(0.45);
     let qfactor = ParabolicQfactor::new(1.1, 4.0, lcfs);
-    let current = LarCurrent;
-    let bfield = LarBfield;
-    let mut machine = MachineBuilder::new(&qfactor, &current, &bfield).build();
+    let mut machine = MachineBuilder::new(&qfactor, &LarBfield).build();
 
     let num = 30;
     let psits = Array1::linspace(0.0, lcfs.value(), num);

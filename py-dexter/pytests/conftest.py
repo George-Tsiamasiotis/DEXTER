@@ -27,15 +27,9 @@ def nc_qfactor() -> dex.NcQfactor:
 
 
 @pytest.fixture(scope="session")
-def nc_current() -> dex.NcCurrent:
-    """Creates an NcCurrent object from the test NetCDF file."""
-    return dex.NcCurrent(TEST_NETCDF_PATH, "Cubic")
-
-
-@pytest.fixture(scope="session")
 def nc_bfield() -> dex.NcBfield:
     """Creates an NcBfield object from the test NetCDF file."""
-    return dex.NcBfield(TEST_NETCDF_PATH, "Bicubic")
+    return dex.NcBfield(TEST_NETCDF_PATH, "Akima", "Bicubic")
 
 
 @pytest.fixture(scope="session")
@@ -59,7 +53,6 @@ def lar_machine() -> dex.Machine:
     return dex.Machine(
         geometry=dex.LarGeometry(baxis=1, raxis=raxis, rlast=rlast),
         qfactor=dex.ParabolicQfactor(1.1, 3.9, LCFS),
-        current=dex.LarCurrent(),
         bfield=dex.LarBfield(),
     )
 
@@ -73,7 +66,6 @@ def lar_machine_perturbed() -> dex.Machine:
     return dex.Machine(
         geometry=dex.LarGeometry(baxis=1, raxis=raxis, rlast=rlast),
         qfactor=dex.ParabolicQfactor(1.1, 3.9, LCFS),
-        current=dex.LarCurrent(),
         bfield=dex.LarBfield(),
         perturbation=dex.Perturbation(
             [
@@ -88,7 +80,6 @@ def lar_machine_perturbed() -> dex.Machine:
 def nc_machine(
     nc_geometry: dex.NcGeometry,
     nc_qfactor: dex.NcQfactor,
-    nc_current: dex.NcCurrent,
     nc_bfield: dex.NcBfield,
 ) -> dex.Machine:
     """Creates a typical Nc configuration."""
@@ -97,7 +88,6 @@ def nc_machine(
     return dex.Machine(
         geometry=nc_geometry,
         qfactor=nc_qfactor,
-        current=nc_current,
         bfield=nc_bfield,
     )
 
@@ -106,7 +96,6 @@ def nc_machine(
 def nc_machine_perturbed(
     nc_geometry: dex.NcGeometry,
     nc_qfactor: dex.NcQfactor,
-    nc_current: dex.NcCurrent,
     nc_bfield: dex.NcBfield,
     nc_flute_mode: dex.NcFluteMode,
 ) -> dex.Machine:
@@ -116,7 +105,6 @@ def nc_machine_perturbed(
     return dex.Machine(
         geometry=nc_geometry,
         qfactor=nc_qfactor,
-        current=nc_current,
         bfield=nc_bfield,
         perturbation=dex.Perturbation([nc_flute_mode]),
     )

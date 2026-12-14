@@ -19,10 +19,6 @@
 //!     - [`ArrayQfactor`]: q-factor constructed from pairs of `ψ` and `q` values.
 //!     - [`NcQfactor`]: q-factor from a netCDF file.
 //!
-//! + Representations of the plasma currents:
-//!     - [`LarCurrent`]: Large Aspect Ration plasma current with g=1 and I=0.
-//!     - [`NcCurrent`]: Plasma current from a netCDF file.
-//!
 //! + Representations of the magnetic field:
 //!     - [`LarBfield`]: Large Aspect Ratio magnetic field with B(ψt, θ) = 1 - sqrt(2ψt)cos(θ).
 //!     - [`NcBfield`]: Magnetic field from a netCDF file.
@@ -45,7 +41,6 @@
 //!
 //! + [`Geometry`]: Conversions to and from laboratory quantities.
 //! + [`Qfactor`]: Evaluation of q-factor related quantities.
-//! + [`Current`]: Evaluation of plasma current related quantities.
 //! + [`Bfield`]: Evaluation of magnetic field related quantities.
 //! + [`Efield`]: Evaluation of radial electric field related quantities.
 //! + [`Mode`]: Single perturbation mode (and induced perturbative parallel electric field) related
@@ -104,7 +99,7 @@ pub use objects::MachineType;
 pub use objects::flux_coordinate_array::FluxCoordinateState;
 
 pub use eval::DynMode;
-pub use eval::{Bfield, Current, Efield, Geometry, MachineObject, Mode, Qfactor};
+pub use eval::{Bfield, Efield, Geometry, MachineObject, Mode, Qfactor};
 
 pub use objects::geometries::LarGeometry;
 pub use objects::geometries::NcGeometry;
@@ -115,10 +110,6 @@ pub use objects::qfactors::NcQfactor;
 pub use objects::qfactors::NcQfactorBuilder;
 pub use objects::qfactors::ParabolicQfactor;
 pub use objects::qfactors::UnityQfactor;
-
-pub use objects::currents::LarCurrent;
-pub use objects::currents::NcCurrent;
-pub use objects::currents::NcCurrentBuilder;
 
 pub use objects::bfields::LarBfield;
 pub use objects::bfields::NcBfield;
@@ -132,11 +123,3 @@ pub use objects::modes::{ArrayFluteMode, ArrayFluteModeBuilder};
 pub use objects::modes::{NcFluteMode, NcFluteModeBuilder, PhaseMethod};
 
 pub use objects::perturbation::{DynModes, Perturbation, PerturbationKind};
-
-// ============== Configuration constants
-
-/// Crate configuration constants.
-pub mod constants {
-    /// The default `B` array `θ` padding width.
-    pub const DEFAULT_THETA_PADDING_WIDTH: usize = 15;
-}

@@ -4,12 +4,17 @@
 
 ### Changed
 
+- **breaking**: Remove `ArrayFluteMode.FromCustomValues` redundant `machine` parameter.
+- Deprecate `Current` objects. Functionality is transferred to `Bfield` objects.
 - Change `Geometry::rlast` to return `Option<f64>` instead of `f64`.
 - Change `NcQfactor` to return an error if neither flux is found.
 
 ### Added
 
 - Add `check_netcdf` binary.
+- Add `OwnedMachine` build methods.
+- Implement `Into<Box<dyn Trait>>` for machine objects (as From).
+- Add `use_latex` function. Latex is also enabled if the `DEXTER_USE_LATEX` environment variable is set.
 
 ### Removed
 

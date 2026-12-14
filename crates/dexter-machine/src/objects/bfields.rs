@@ -1,28 +1,27 @@
 //! Representation of a machine's magnetic field.
 
-use crate::{
-    debug_assert_is_2pi_modulo, debug_assert_is_finite, debug_assert_non_negative_flux,
-    interp_type_getter_impl, nc_fluxes_values_getter_impl, netcdf_path_getter_impl,
-    netcdf_version_getter_impl,
-};
 use core::hint::cold_path;
-use ndarray::{Array1, Array2, ArrayView2, Axis, Order::ColumnMajor};
-use ndarray::{concatenate, s};
-use rsl_interpolation::Accelerator2d;
+use ndarray::{Array1, Array2, ArrayView2, Axis, Order::ColumnMajor, concatenate, s};
 use std::f64::consts::TAU;
 use std::path::{Path, PathBuf};
 
-use crate::Interpolation2dType;
-use crate::constants::DEFAULT_THETA_PADDING_WIDTH;
+use dexter_common::{
+    DynInterpolator, DynInterpolator2d, Interpolation1dType, Interpolation2dType, make_interp,
+    make_interp2d,
+};
+
 use crate::objects::{FluxCoordinateArray, FluxCoordinateState};
-use crate::{Bfield, MachineObject, MachineType};
+use crate::{Accelerator, Accelerator2d, Bfield, MachineObject, MachineType};
 use crate::{EvalError, MachineError, NcError};
 use crate::{MagneticFlux, MagneticFlux::*};
-use dexter_common::{DynInterpolator2d, make_interp2d};
+use crate::{
+    debug_assert_is_2pi_modulo, debug_assert_is_finite, debug_assert_non_negative_flux,
+    nc_fluxes_values_getter_impl, netcdf_path_getter_impl, netcdf_version_getter_impl,
+};
 
 // ===============================================================================================
 
-/// Analytical Large Aspect Ratio magnetic field with B(ψt, θ) = 1 - sqrt(2ψt)cos(θ).
+/// Analytical Large Aspect Ratio magnetic field with `B(ψt, θ) = 1 - sqrt(2ψt)cos(θ)`, `g=1` and `I=0`.
 ///
 /// The LAR magnetic field can only be expressed with respect to the toroidal flux ψt.
 ///
@@ -46,6 +45,36 @@ impl MachineObject for LarBfield {
 }
 
 impl Bfield for LarBfield {
+    fn eval_g(&self, flux: MagneticFlux, _: &mut Accelerator) -> Result<f64, EvalError> {
+        debug_assert_non_negative_flux!(flux);
+        Ok(1.0)
+    }
+
+    fn eval_i(&self, flux: MagneticFlux, _: &mut Accelerator) -> Result<f64, EvalError> {
+        debug_assert_non_negative_flux!(flux);
+        Ok(0.0)
+    }
+
+    fn eval_g_deriv(&self, flux: MagneticFlux, _: &mut Accelerator) -> Result<f64, EvalError> {
+        debug_assert_non_negative_flux!(flux);
+        Ok(0.0)
+    }
+
+    fn eval_i_deriv(&self, flux: MagneticFlux, _: &mut Accelerator) -> Result<f64, EvalError> {
+        debug_assert_non_negative_flux!(flux);
+        Ok(0.0)
+    }
+
+    fn eval_g_deriv2(&self, flux: MagneticFlux, _: &mut Accelerator) -> Result<f64, EvalError> {
+        debug_assert_non_negative_flux!(flux);
+        Ok(0.0)
+    }
+
+    fn eval_i_deriv2(&self, flux: MagneticFlux, _: &mut Accelerator) -> Result<f64, EvalError> {
+        debug_assert_non_negative_flux!(flux);
+        Ok(0.0)
+    }
+
     fn eval_b(
         &self,
         flux: MagneticFlux,
@@ -149,8 +178,10 @@ impl Bfield for LarBfield {
 
 impl std::fmt::Debug for LarBfield {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Large Aspect Ratio Bfield with B(ψt, θ) = 1 - sqrt(2ψt)cos(θ).")
-            .finish()
+        f.debug_struct(
+            "Large Aspect Ratio Bfield with B(ψt, θ) = 1 - sqrt(2ψt)cos(θ), g=1 and I=0.",
+        )
+        .finish()
     }
 }
 
@@ -162,8 +193,10 @@ impl std::fmt::Debug for LarBfield {
 pub struct NcBfieldBuilder {
     /// Path to the netCDF file.
     path: PathBuf,
-    /// The interpolation type.
-    interp_type: Interpolation2dType,
+    /// The 1D interpolation type.
+    interp1d_type: Interpolation1dType,
+    /// The 2D interpolation type.
+    interp2d_type: Interpolation2dType,
     /// The number of columns to pad the `B` array.
     padding: usize,
 }
@@ -176,15 +209,21 @@ impl NcBfieldBuilder {
     /// ```
     /// # use std::path::PathBuf;
     /// # use dexter_machine::*;
+    /// # use dexter_common::{Interpolation1dType::Akima, Interpolation2dType::Bicubic};
     /// let path = PathBuf::from("./netcdf.nc");
-    /// let builder = NcBfieldBuilder::new(&path, Interpolation2dType::Bicubic);
+    /// let builder = NcBfieldBuilder::new(&path, Akima, Bicubic);
     /// ```
     #[must_use]
-    pub fn new(path: &Path, interp_type: Interpolation2dType) -> Self {
+    pub fn new(
+        path: &Path,
+        interp1d_type: Interpolation1dType,
+        interp2d_type: Interpolation2dType,
+    ) -> Self {
         Self {
             path: path.to_path_buf(),
-            interp_type,
-            padding: DEFAULT_THETA_PADDING_WIDTH,
+            interp1d_type,
+            interp2d_type,
+            padding: 15,
         }
     }
 
@@ -211,9 +250,9 @@ impl NcBfieldBuilder {
     /// ```
     /// # use std::path::PathBuf;
     /// # use dexter_machine::*;
+    /// # use dexter_common::{Interpolation1dType::Akima, Interpolation2dType::Bicubic};
     /// let path = PathBuf::from("./netcdf.nc");
-    /// let typ = Interpolation2dType::Bicubic;
-    /// let builder = NcBfieldBuilder::new(&path, typ).with_padding(5).build()?;
+    /// let builder = NcBfieldBuilder::new(&path, Akima, Bicubic).with_padding(5).build()?;
     /// # Ok::<_, MachineError>(())
     /// ```
     ///
@@ -231,8 +270,9 @@ impl NcBfieldBuilder {
     /// # use std::path::PathBuf;
     /// # use dexter_machine::*;
     /// let path = PathBuf::from("./netcdf.nc");
-    /// let typ = Interpolation2dType::Bicubic;
-    /// let bfield = NcBfieldBuilder::new(&path, typ).build()?;
+    /// let typ1d = Interpolation1dType::Cubic;
+    /// let typ2d = Interpolation2dType::Bicubic;
+    /// let bfield = NcBfieldBuilder::new(&path, typ1d, typ2d).build()?;
     /// # Ok::<_, MachineError>(())
     /// ```
     ///
@@ -257,8 +297,10 @@ pub struct NcBfield {
     path: PathBuf,
     /// netCDF's [`semver::Version`].
     netcdf_version: semver::Version,
-    /// The interpolation type.
-    interp_type: Interpolation2dType,
+    /// The 1D interpolation type.
+    interp1d_type: Interpolation1dType,
+    /// The 2D interpolation type.
+    interp2d_type: Interpolation2dType,
 
     /// Magnetic field strength on the axis `B0` in [T].
     baxis: f64,
@@ -273,6 +315,20 @@ pub struct NcBfield {
     psit: FluxCoordinateArray,
     /// The poloidal flux coordinate.
     psip: FluxCoordinateArray,
+
+    /// The `g` values.
+    g_values: Box<[f64]>,
+    /// The `g(ψt)` interpolator.
+    g_of_psit_interp: Option<DynInterpolator>,
+    /// The `g(ψp)` interpolator.
+    g_of_psip_interp: Option<DynInterpolator>,
+
+    /// `I` values.
+    i_values: Box<[f64]>,
+    /// The `I(ψt)` interpolator.
+    i_of_psit_interp: Option<DynInterpolator>,
+    /// The `I(ψp)` interpolator.
+    i_of_psip_interp: Option<DynInterpolator>,
 
     /// The `B` array as extracted from the netCDF file.
     b_array: Array2<f64>,
@@ -289,7 +345,7 @@ impl NcBfield {
     /// Constructs an `NcBfield` from an [`NcBfieldBuilder`].
     pub(crate) fn build(builder: NcBfieldBuilder) -> Result<Self, MachineError> {
         use crate::extract;
-        use crate::extract::netcdf_fields::{NC_B_NORM, NC_BAXIS, NC_THETA};
+        use crate::extract::netcdf_fields::{NC_B_NORM, NC_BAXIS, NC_G_NORM, NC_I_NORM, NC_THETA};
 
         // Make path absolute for display purposes.
         let path = std::path::absolute(builder.path)?;
@@ -298,8 +354,10 @@ impl NcBfield {
 
         let psit = FluxCoordinateArray::toroidal(&file);
         let psip = FluxCoordinateArray::poloidal(&file);
-
         let theta_array = extract::array_1d(&file, NC_THETA)?;
+
+        let g_values = extract::array_1d(&file, NC_G_NORM)?.to_vec();
+        let i_values = extract::array_1d(&file, NC_I_NORM)?.to_vec();
         let b_array = extract::array_2d(&file, NC_B_NORM)?;
         let baxis: f64 = extract::scalar(&file, NC_BAXIS)?;
 
@@ -309,9 +367,43 @@ impl NcBfield {
 
         // Create interpolators, if possible
         use FluxCoordinateState::Good;
+        let g_of_psit_interp = match psit.state() {
+            Good => Some(make_interp(
+                builder.interp1d_type,
+                psit.uvalues(),
+                &g_values,
+            )?),
+            _ => None,
+        };
+        let i_of_psit_interp = match psit.state() {
+            Good => Some(make_interp(
+                builder.interp1d_type,
+                psit.uvalues(),
+                &i_values,
+            )?),
+            _ => None,
+        };
+
+        let g_of_psip_interp = match psip.state() {
+            Good => Some(make_interp(
+                builder.interp1d_type,
+                psip.uvalues(),
+                &g_values,
+            )?),
+            _ => None,
+        };
+        let i_of_psip_interp = match psip.state() {
+            Good => Some(make_interp(
+                builder.interp1d_type,
+                psip.uvalues(),
+                &i_values,
+            )?),
+            _ => None,
+        };
+
         let b_of_psit_interp = match psit.state() {
             Good => Some(make_interp2d(
-                builder.interp_type,
+                builder.interp2d_type,
                 psit.uvalues(),
                 &theta_values_padded,
                 &b_values_fortran_flat_padded,
@@ -320,7 +412,7 @@ impl NcBfield {
         };
         let b_of_psip_interp = match psip.state() {
             Good => Some(make_interp2d(
-                builder.interp_type,
+                builder.interp2d_type,
                 psip.uvalues(),
                 &theta_values_padded,
                 &b_values_fortran_flat_padded,
@@ -331,15 +423,22 @@ impl NcBfield {
         Ok(Self {
             netcdf_version,
             path,
-            interp_type: builder.interp_type,
+            interp1d_type: builder.interp1d_type,
+            interp2d_type: builder.interp2d_type,
             theta_values: theta_array.to_vec().into_boxed_slice(),
             theta_values_padded: theta_values_padded.into_boxed_slice(),
             psit,
             psip,
             baxis,
             padding: builder.padding,
+            g_values: g_values.into_boxed_slice(),
+            i_values: i_values.into_boxed_slice(),
             b_array,
             b_values_fortran_flat_padded: b_values_fortran_flat_padded.into_boxed_slice(),
+            g_of_psit_interp,
+            g_of_psip_interp,
+            i_of_psit_interp,
+            i_of_psip_interp,
             b_of_psit_interp,
             b_of_psip_interp,
         })
@@ -400,6 +499,134 @@ impl MachineObject for NcBfield {
 }
 
 impl Bfield for NcBfield {
+    fn eval_g(&self, flux: MagneticFlux, acc: &mut Accelerator) -> Result<f64, EvalError> {
+        debug_assert_non_negative_flux!(flux);
+        let interp_opt = match flux {
+            Toroidal(_) => self.g_of_psit_interp.as_ref(),
+            Poloidal(_) => self.g_of_psip_interp.as_ref(),
+        };
+        let Some(interp) = interp_opt else {
+            cold_path();
+            let msg = format!("g({})", flux.symbol());
+            return Err(EvalError::UndefinedEvaluation(msg));
+        };
+        // This cannot panic. If `interp` is `Some` then the corresponding values exist.
+        let (val, xa) = match flux {
+            Toroidal(val) => (val, self.psit.uvalues()),
+            Poloidal(val) => (val, self.psip.uvalues()),
+        };
+        let ya = &self.g_values;
+        Ok(debug_assert_is_finite!(interp.eval(xa, ya, val, acc)?))
+    }
+
+    fn eval_i(&self, flux: MagneticFlux, acc: &mut Accelerator) -> Result<f64, EvalError> {
+        debug_assert_non_negative_flux!(flux);
+        let interp_opt = match flux {
+            Toroidal(_) => self.i_of_psit_interp.as_ref(),
+            Poloidal(_) => self.i_of_psip_interp.as_ref(),
+        };
+        let Some(interp) = interp_opt else {
+            cold_path();
+            let msg = format!("I({})", flux.symbol());
+            return Err(EvalError::UndefinedEvaluation(msg));
+        };
+        // This cannot panic. If `interp` is `Some` then the corresponding values exist.
+        let (val, xa) = match flux {
+            Toroidal(val) => (val, self.psit.uvalues()),
+            Poloidal(val) => (val, self.psip.uvalues()),
+        };
+        let ya = &self.i_values;
+        Ok(debug_assert_is_finite!(interp.eval(xa, ya, val, acc)?))
+    }
+
+    fn eval_g_deriv(&self, flux: MagneticFlux, acc: &mut Accelerator) -> Result<f64, EvalError> {
+        debug_assert_non_negative_flux!(flux);
+        let interp_opt = match flux {
+            Toroidal(_) => self.g_of_psit_interp.as_ref(),
+            Poloidal(_) => self.g_of_psip_interp.as_ref(),
+        };
+        let Some(interp) = interp_opt else {
+            cold_path();
+            let msg = format!("dg({})/d{}", flux.symbol(), flux.symbol());
+            return Err(EvalError::UndefinedEvaluation(msg));
+        };
+        // This cannot panic. If `interp` is `Some` then the corresponding values exist.
+        let (val, xa) = match flux {
+            Toroidal(val) => (val, self.psit.uvalues()),
+            Poloidal(val) => (val, self.psip.uvalues()),
+        };
+        let ya = &self.g_values;
+        Ok(debug_assert_is_finite!(
+            interp.eval_deriv(xa, ya, val, acc)?
+        ))
+    }
+
+    fn eval_i_deriv(&self, flux: MagneticFlux, acc: &mut Accelerator) -> Result<f64, EvalError> {
+        debug_assert_non_negative_flux!(flux);
+        let interp_opt = match flux {
+            Toroidal(_) => self.i_of_psit_interp.as_ref(),
+            Poloidal(_) => self.i_of_psip_interp.as_ref(),
+        };
+        let Some(interp) = interp_opt else {
+            cold_path();
+            let msg = format!("dI({})/d{}", flux.symbol(), flux.symbol());
+            return Err(EvalError::UndefinedEvaluation(msg));
+        };
+        // This cannot panic. If `interp` is `Some` then the corresponding values exist.
+        let (val, xa) = match flux {
+            Toroidal(val) => (val, self.psit.uvalues()),
+            Poloidal(val) => (val, self.psip.uvalues()),
+        };
+        let ya = &self.i_values;
+        Ok(debug_assert_is_finite!(
+            interp.eval_deriv(xa, ya, val, acc)?
+        ))
+    }
+
+    fn eval_g_deriv2(&self, flux: MagneticFlux, acc: &mut Accelerator) -> Result<f64, EvalError> {
+        debug_assert_non_negative_flux!(flux);
+        let interp_opt = match flux {
+            Toroidal(_) => self.g_of_psit_interp.as_ref(),
+            Poloidal(_) => self.g_of_psip_interp.as_ref(),
+        };
+        let Some(interp) = interp_opt else {
+            cold_path();
+            let msg = format!("d²g({})/d{}²", flux.symbol(), flux.symbol());
+            return Err(EvalError::UndefinedEvaluation(msg));
+        };
+        // This cannot panic. If `interp` is `Some` then the corresponding values exist.
+        let (val, xa) = match flux {
+            Toroidal(val) => (val, self.psit.uvalues()),
+            Poloidal(val) => (val, self.psip.uvalues()),
+        };
+        let ya = &self.g_values;
+        Ok(debug_assert_is_finite!(
+            interp.eval_deriv2(xa, ya, val, acc)?
+        ))
+    }
+
+    fn eval_i_deriv2(&self, flux: MagneticFlux, acc: &mut Accelerator) -> Result<f64, EvalError> {
+        debug_assert_non_negative_flux!(flux);
+        let interp_opt = match flux {
+            Toroidal(_) => self.i_of_psit_interp.as_ref(),
+            Poloidal(_) => self.i_of_psip_interp.as_ref(),
+        };
+        let Some(interp) = interp_opt else {
+            cold_path();
+            let msg = format!("d²I({})/d{}²", flux.symbol(), flux.symbol());
+            return Err(EvalError::UndefinedEvaluation(msg));
+        };
+        // This cannot panic. If `interp` is `Some` then the corresponding values exist.
+        let (val, xa) = match flux {
+            Toroidal(val) => (val, self.psit.uvalues()),
+            Poloidal(val) => (val, self.psip.uvalues()),
+        };
+        let ya = &self.i_values;
+        Ok(debug_assert_is_finite!(
+            interp.eval_deriv2(xa, ya, val, acc)?
+        ))
+    }
+
     fn eval_b(
         &self,
         flux: MagneticFlux,
@@ -579,7 +806,19 @@ impl Bfield for NcBfield {
 impl NcBfield {
     netcdf_path_getter_impl!();
     netcdf_version_getter_impl!();
-    interp_type_getter_impl!(2);
+    nc_fluxes_values_getter_impl!();
+
+    /// Returns the 1D interpolation type.
+    #[must_use]
+    pub fn interp1d_type(&self) -> Interpolation1dType {
+        self.interp1d_type
+    }
+
+    /// Returns the 2D interpolation type.
+    #[must_use]
+    pub fn interp2d_type(&self) -> Interpolation2dType {
+        self.interp2d_type
+    }
 
     /// Returns the magnetic field strength on the axis `B0` **in \[T\]**.
     #[must_use]
@@ -591,6 +830,18 @@ impl NcBfield {
     #[must_use]
     pub fn padding(&self) -> usize {
         self.padding
+    }
+
+    /// Returns a reference to the `g` values, as extracted from the netCDF file.
+    #[must_use]
+    pub fn g_values(&self) -> &[f64] {
+        &self.g_values
+    }
+
+    /// Returns a reference to the `g` values, as extracted from the netCDF file.
+    #[must_use]
+    pub fn i_values(&self) -> &[f64] {
+        &self.i_values
     }
 
     /// Returns the angle `θ` of the padding.
@@ -660,8 +911,6 @@ impl NcBfield {
         let xlen = psit_len.max(psip_len);
         (xlen, self.theta_values.len())
     }
-
-    nc_fluxes_values_getter_impl!();
 }
 
 impl std::fmt::Debug for NcBfield {
@@ -669,7 +918,8 @@ impl std::fmt::Debug for NcBfield {
         f.debug_struct("NcBfield")
             .field("netCDF path", &self.path())
             .field("netCDF version", &self.netcdf_version().to_string())
-            .field("interpolation type", &self.interp_type())
+            .field("interpolation 1D type", &self.interp1d_type())
+            .field("interpolation 2D type", &self.interp2d_type())
             .field("baxis [T]", &self.baxis)
             .field("shape (ψ, θ)", &self.shape())
             .field("padding", &self.padding)
@@ -685,7 +935,11 @@ mod test_utils {
 
     pub(super) fn create_nc_bfield(path_str: &str) -> NcBfield {
         let path = PathBuf::from(&path_str);
-        let builder = NcBfieldBuilder::new(&path, Interpolation2dType::Bicubic);
+        let builder = NcBfieldBuilder::new(
+            &path,
+            Interpolation1dType::Cubic,
+            Interpolation2dType::Bicubic,
+        );
         builder.build().unwrap()
     }
 }
@@ -705,6 +959,10 @@ mod test_toroidal_nc_evals {
 
         assert_eq!(bfield.psit_state(), FluxCoordinateState::Good);
         assert_eq!(bfield.psip_state(), FluxCoordinateState::Bad);
+        assert!(bfield.g_of_psit_interp.is_some());
+        assert!(bfield.i_of_psit_interp.is_some());
+        assert!(bfield.g_of_psip_interp.is_none());
+        assert!(bfield.i_of_psip_interp.is_none());
         assert!(bfield.b_of_psit_interp.is_some());
         assert!(bfield.b_of_psip_interp.is_none());
 
@@ -718,6 +976,10 @@ mod test_toroidal_nc_evals {
         let acc = &mut Accelerator2d::new();
         let th = 3.14;
         let flux = Toroidal(0.01);
+        assert!(b.eval_g(flux, acc.xacc()).unwrap().is_finite());
+        assert!(b.eval_i(flux, acc.xacc()).unwrap().is_finite());
+        assert!(b.eval_i_deriv(flux, acc.xacc()).unwrap().is_finite());
+        assert!(b.eval_i_deriv(flux, acc.xacc()).unwrap().is_finite());
         assert!(b.eval_b(flux, th, acc).unwrap().is_finite());
         assert!(b.eval_deriv_flux(flux, th, acc).unwrap().is_finite());
         assert!(b.eval_deriv_theta(flux, th, acc).unwrap().is_finite());
@@ -730,6 +992,10 @@ mod test_toroidal_nc_evals {
         let th = 3.14;
         let flux = Poloidal(0.01);
         use EvalError::UndefinedEvaluation as err;
+        matches!(b.eval_g(flux, acc.xacc()), Err(err(..)));
+        matches!(b.eval_i(flux, acc.xacc()), Err(err(..)));
+        matches!(b.eval_i_deriv(flux, acc.xacc()), Err(err(..)));
+        matches!(b.eval_i_deriv(flux, acc.xacc()), Err(err(..)));
         matches!(b.eval_b(flux, th, acc), Err(err(..)));
         matches!(b.eval_deriv_flux(flux, th, acc), Err(err(..)));
         matches!(b.eval_deriv_theta(flux, th, acc), Err(err(..)));
@@ -751,6 +1017,10 @@ mod test_poloidal_nc_evals {
 
         assert_eq!(bfield.psit_state(), FluxCoordinateState::Bad);
         assert_eq!(bfield.psip_state(), FluxCoordinateState::Good);
+        assert!(bfield.g_of_psit_interp.is_none());
+        assert!(bfield.i_of_psit_interp.is_none());
+        assert!(bfield.g_of_psip_interp.is_some());
+        assert!(bfield.i_of_psip_interp.is_some());
         assert!(bfield.b_of_psit_interp.is_none());
         assert!(bfield.b_of_psip_interp.is_some());
 
@@ -764,6 +1034,10 @@ mod test_poloidal_nc_evals {
         let acc = &mut Accelerator2d::new();
         let th = 3.14;
         let flux = Poloidal(0.01);
+        assert!(b.eval_g(flux, acc.xacc()).unwrap().is_finite());
+        assert!(b.eval_i(flux, acc.xacc()).unwrap().is_finite());
+        assert!(b.eval_g_deriv(flux, acc.xacc()).unwrap().is_finite());
+        assert!(b.eval_i_deriv(flux, acc.xacc()).unwrap().is_finite());
         assert!(b.eval_b(flux, th, acc).unwrap().is_finite());
         assert!(b.eval_deriv_flux(flux, th, acc).unwrap().is_finite());
         assert!(b.eval_deriv_theta(flux, th, acc).unwrap().is_finite());
@@ -776,6 +1050,10 @@ mod test_poloidal_nc_evals {
         let th = 3.14;
         let flux = Toroidal(0.01);
         use EvalError::UndefinedEvaluation as err;
+        matches!(b.eval_g(flux, acc.xacc()), Err(err(..)));
+        matches!(b.eval_i(flux, acc.xacc()), Err(err(..)));
+        matches!(b.eval_g_deriv(flux, acc.xacc()), Err(err(..)));
+        matches!(b.eval_i_deriv(flux, acc.xacc()), Err(err(..)));
         matches!(b.eval_b(flux, th, acc), Err(err(..)));
         matches!(b.eval_deriv_flux(flux, th, acc), Err(err(..)));
         matches!(b.eval_deriv_theta(flux, th, acc), Err(err(..)));

@@ -44,11 +44,9 @@ impl GCHamiltonian {
     /// # use std::f64::consts::TAU;
     /// let lcfs = MagneticFlux::Toroidal(0.05);
     /// let qfactor = ParabolicQfactor::new(1.1, 3.9, lcfs);
-    /// let current = LarCurrent;
-    /// let bfield = LarBfield;
     /// let efield = GaussianEfield::new(5e-4, lcfs * 0.9, 0.02 * lcfs.value());
     ///
-    /// let machine = MachineBuilder::new(&qfactor, &current, &bfield)
+    /// let machine = MachineBuilder::new(&qfactor, &LarBfield)
     ///     .with_efield(&efield)
     ///     .build();
     ///
@@ -97,7 +95,7 @@ impl GCHamiltonian {
                 MagneticFluxKind::Poloidal => flux,
             };
 
-            let g = machine.current().eval_g(flux, acc.xacc())?;
+            let g = machine.bfield().eval_g(flux, acc.xacc())?;
             let b = machine.bfield().eval_b(flux, theta, acc)?;
             let phi = machine.efield().eval_phi(flux)?;
 
@@ -145,11 +143,9 @@ impl GCHamiltonian {
     /// # use std::f64::consts::TAU;
     /// let lcfs = MagneticFlux::Toroidal(0.05);
     /// let qfactor = ParabolicQfactor::new(1.1, 3.9, lcfs);
-    /// let current = LarCurrent;
-    /// let bfield = LarBfield;
     /// let efield = GaussianEfield::new(5e-4, lcfs * 0.9, 0.02 * lcfs.value());
     ///
-    /// let machine = MachineBuilder::new(&qfactor, &current, &bfield)
+    /// let machine = MachineBuilder::new(&qfactor, &LarBfield)
     ///     .with_efield(&efield)
     ///     .build();
     ///
@@ -199,7 +195,7 @@ impl GCHamiltonian {
                 MagneticFluxKind::Poloidal => flux,
             };
 
-            let g = machine.current().eval_g(flux, acc.xacc())?;
+            let g = machine.bfield().eval_g(flux, acc.xacc())?;
             let rho = (pzeta + psip.value()) / g;
             let phi = machine.efield().eval_phi(flux)?;
             for n in 0..grid.ncols() {
@@ -252,11 +248,9 @@ impl GCHamiltonian {
     /// # use std::f64::consts::TAU;
     /// let lcfs = MagneticFlux::Toroidal(0.05);
     /// let qfactor = ParabolicQfactor::new(1.1, 3.9, lcfs);
-    /// let current = LarCurrent;
-    /// let bfield = LarBfield;
     /// let efield = GaussianEfield::new(5e-4, lcfs * 0.9, 0.02 * lcfs.value());
     ///
-    /// let machine = MachineBuilder::new(&qfactor, &current, &bfield)
+    /// let machine = MachineBuilder::new(&qfactor, &LarBfield)
     ///     .with_efield(&efield)
     ///     .build();
     ///
@@ -446,7 +440,7 @@ impl GCHamiltonian {
                 MagneticFluxKind::Poloidal => flux,
             };
 
-            let g = machine.current().eval_g(flux, acc.xacc())?;
+            let g = machine.bfield().eval_g(flux, acc.xacc())?;
             let b = machine.bfield().eval_b(flux, theta, acc)?;
             let phi = machine.efield().eval_phi(flux)?;
             let a = machine
@@ -538,11 +532,9 @@ impl GCHamiltonian {
     /// # use std::f64::consts::TAU;
     /// let lcfs = MagneticFlux::Toroidal(0.05);
     /// let qfactor = ParabolicQfactor::new(1.1, 3.9, lcfs);
-    /// let current = LarCurrent;
-    /// let bfield = LarBfield;
     /// let efield = GaussianEfield::new(5e-4, lcfs * 0.9, 0.02 * lcfs.value());
     ///
-    /// let machine = MachineBuilder::new(&qfactor, &current, &bfield)
+    /// let machine = MachineBuilder::new(&qfactor, &LarBfield)
     ///     .with_efield(&efield)
     ///     .build();
     ///
@@ -586,12 +578,12 @@ impl GCHamiltonian {
             };
 
             let q = machine.qfactor().eval_q(flux, acc.xacc())?;
-            let g = machine.current().eval_g(flux, acc.xacc())?;
-            let i = machine.current().eval_i(flux, acc.xacc())?;
+            let g = machine.bfield().eval_g(flux, acc.xacc())?;
+            let i = machine.bfield().eval_i(flux, acc.xacc())?;
             let b = machine.bfield().eval_b(flux, theta, acc)?;
 
-            let mut dg = machine.current().eval_g_deriv(flux, acc.xacc())?;
-            let mut di = machine.current().eval_i_deriv(flux, acc.xacc())?;
+            let mut dg = machine.bfield().eval_g_deriv(flux, acc.xacc())?;
+            let mut di = machine.bfield().eval_i_deriv(flux, acc.xacc())?;
             let mut db = machine.bfield().eval_deriv_flux(flux, theta, acc)?;
             let mut dphi = machine.efield().eval_phi_deriv(flux)?;
 
@@ -634,9 +626,7 @@ mod test {
     #[test]
     fn gcmotion_check() {
         let qfactor = UnityQfactor::new(Toroidal(0.1));
-        let current = LarCurrent;
-        let bfield = LarBfield;
-        let machine = MachineBuilder::new(&qfactor, &current, &bfield).build();
+        let machine = MachineBuilder::new(&qfactor, &LarBfield).build();
 
         let theta_array = arr1(&vec![-1.0, 1.0]);
         let psit_array = MagneticFluxArray::Toroidal(array![0.01, 0.02]);
@@ -658,9 +648,8 @@ mod test {
     fn toroidal_poloidal_equivalence() {
         let path = std::path::PathBuf::from(TEST_NETCDF_PATH);
         let qfactor = NcQfactorBuilder::new(&path, Steffen).build().unwrap();
-        let current = NcCurrentBuilder::new(&path, Steffen).build().unwrap();
-        let bfield = NcBfieldBuilder::new(&path, Bicubic).build().unwrap();
-        let machine = MachineBuilder::new(&qfactor, &current, &bfield).build();
+        let bfield = NcBfieldBuilder::new(&path, Akima, Bicubic).build().unwrap();
+        let machine = MachineBuilder::new(&qfactor, &bfield).build();
 
         let pzeta = -0.0123;
         let mu = 1e-4;
@@ -691,9 +680,7 @@ mod test {
     fn toroidal_theta_dot_particle_integration_check() {
         let geometry = LarGeometry::new(3.0, 1.75, 0.5);
         let qfactor = ParabolicQfactor::new(1.1, 3.9, geometry.psit_last());
-        let current = LarCurrent;
-        let bfield = LarBfield;
-        let machine = MachineBuilder::new(&qfactor, &current, &bfield).build();
+        let machine = MachineBuilder::new(&qfactor, &LarBfield).build();
 
         let pzeta = -0.4 * machine.psip_last().value();
         let mu = 8e-5;
@@ -714,9 +701,8 @@ mod test {
     fn poloidal_theta_dot_particle_integration_check() {
         let path = std::path::PathBuf::from(POLOIDAL_TEST_NETCDF_PATH);
         let qfactor = NcQfactorBuilder::new(&path, Steffen).build().unwrap();
-        let current = NcCurrentBuilder::new(&path, Steffen).build().unwrap();
-        let bfield = NcBfieldBuilder::new(&path, Bicubic).build().unwrap();
-        let machine = MachineBuilder::new(&qfactor, &current, &bfield).build();
+        let bfield = NcBfieldBuilder::new(&path, Akima, Bicubic).build().unwrap();
+        let machine = MachineBuilder::new(&qfactor, &bfield).build();
 
         let pzeta = -0.4 * machine.psip_last().value();
         let mu = 8e-5;
@@ -738,14 +724,12 @@ mod test {
         let geometry = LarGeometry::new(1.0, 1.75, 0.5);
         let lcfs = geometry.psit_last();
         let qfactor = ParabolicQfactor::new(1.1, 2.3, lcfs);
-        let current = LarCurrent;
-        let bfield = LarBfield;
         let efield = GaussianEfield::new(
             0.005368980811138206,
             Toroidal(0.01020408163265306),
             0.004081632653061224,
         );
-        let machine = MachineBuilder::new(&qfactor, &current, &bfield)
+        let machine = MachineBuilder::new(&qfactor, &LarBfield)
             .with_efield(&efield)
             .build();
 
@@ -767,15 +751,13 @@ mod test {
     fn eval_rho_array() {
         let geometry = LarGeometry::new(1.0, 1.75, 0.5);
         let qfactor = ParabolicQfactor::new(1.1, 3.5, geometry.psit_last());
-        let current = LarCurrent;
-        let bfield = LarBfield;
         let lcfs = qfactor.psit_last();
         let rmean = geometry.rlast().unwrap() * 0.6;
         let mean = geometry
             .eval_psit_of_r(rmean, &mut Accelerator::new())
             .unwrap();
         let efield = GaussianEfield::new(1e-3, mean, 0.2 * lcfs.value()); // about 170 kV/m
-        let machine = MachineBuilder::new(&qfactor, &current, &bfield)
+        let machine = MachineBuilder::new(&qfactor, &LarBfield)
             .with_efield(&efield)
             .build();
 
@@ -810,11 +792,9 @@ mod test {
     fn toroidal_theta_dot_array_and_single() {
         let geometry = LarGeometry::new(3.0, 1.75, 0.5);
         let qfactor = ParabolicQfactor::new(1.1, 3.9, geometry.psit_last());
-        let current = LarCurrent;
-        let bfield = LarBfield;
         let lcfs = qfactor.psit_last();
         let efield = GaussianEfield::new(5e-4, lcfs * 0.9, 0.02 * lcfs.value());
-        let machine = MachineBuilder::new(&qfactor, &current, &bfield)
+        let machine = MachineBuilder::new(&qfactor, &LarBfield)
             .with_efield(&efield)
             .build();
 
@@ -844,11 +824,10 @@ mod test {
     fn poloidal_theta_dot_array_and_single() {
         let path = std::path::PathBuf::from(POLOIDAL_TEST_NETCDF_PATH);
         let qfactor = NcQfactorBuilder::new(&path, Steffen).build().unwrap();
-        let current = NcCurrentBuilder::new(&path, Steffen).build().unwrap();
-        let bfield = NcBfieldBuilder::new(&path, Bicubic).build().unwrap();
+        let bfield = NcBfieldBuilder::new(&path, Akima, Bicubic).build().unwrap();
         let lcfs = qfactor.psip_last();
         let efield = GaussianEfield::new(5e-4, lcfs * 0.9, 0.02 * lcfs.value());
-        let machine = MachineBuilder::new(&qfactor, &current, &bfield)
+        let machine = MachineBuilder::new(&qfactor, &bfield)
             .with_efield(&efield)
             .build();
 

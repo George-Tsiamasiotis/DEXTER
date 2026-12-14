@@ -398,8 +398,8 @@ impl ArrayFluteMode {
             };
             let phi = phi_values[index];
             let q = machine.qfactor().eval_q(flux, acc)?;
-            let g = machine.current().eval_g(flux, acc)?;
-            let i = machine.current().eval_i(flux, acc)?;
+            let g = machine.bfield().eval_g(flux, acc)?;
+            let i = machine.bfield().eval_i(flux, acc)?;
             let numerator = (n * q - m) * phi;
             let denominator = (g * q + i) * omega;
 
@@ -449,8 +449,8 @@ impl ArrayFluteMode {
             };
             let alpha = alpha_values[index];
             let q = machine.qfactor().eval_q(flux, acc)?;
-            let g = machine.current().eval_g(flux, acc)?;
-            let i = machine.current().eval_i(flux, acc)?;
+            let g = machine.bfield().eval_g(flux, acc)?;
+            let i = machine.bfield().eval_i(flux, acc)?;
             let numerator = (g * q + i) * omega * alpha;
             let denominator = n * q - m;
 

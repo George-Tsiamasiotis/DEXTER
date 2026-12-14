@@ -55,12 +55,12 @@ impl Hessian {
         //
         // For simplicity, `ρ` and its derivatives are expressed as functions of `ψp`, meaning that
         // in the case where `flux.kind == Toroidal`, the proper chain rules must be performed.
-        let g = machine.current().eval_g(flux, acc.xacc())?;
+        let g = machine.bfield().eval_g(flux, acc.xacc())?;
         let rho = (pzeta + psip.value()) / g;
 
         // Calculate `dρ/dψ` and `d²ρ/dψ²`, and perform the chain rules if needed.
-        let mut dg = machine.current().eval_g_deriv(flux, acc.xacc())?;
-        let mut dg2 = machine.current().eval_g_deriv2(flux, acc.xacc())?;
+        let mut dg = machine.bfield().eval_g_deriv(flux, acc.xacc())?;
+        let mut dg2 = machine.bfield().eval_g_deriv2(flux, acc.xacc())?;
         let (drho, drho2) = match flux.kind() {
             Toroidal => {
                 // Use the first and second order chain rules to calculate the correct derivative.

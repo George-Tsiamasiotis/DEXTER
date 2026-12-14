@@ -7,9 +7,7 @@ use dexter_simulate::*;
 #[test]
 fn time_out() {
     let qfactor = UnityQfactor::new(MagneticFlux::Toroidal(0.4));
-    let current = LarCurrent;
-    let bfield = LarBfield;
-    let machine = MachineBuilder::new(&qfactor, &current, &bfield).build();
+    let machine = MachineBuilder::new(&qfactor, &LarBfield).build();
 
     let initial = InitialConditions::boozer(0.0, MagneticFlux::Toroidal(0.1), 0.0, 0.0, 1e-4, 1e-6);
     let solver_params = SolverParams {
@@ -47,9 +45,7 @@ fn time_out() {
 #[test]
 fn out_of_bounds_initialization() {
     let qfactor = UnityQfactor::new(MagneticFlux::Toroidal(0.4));
-    let current = LarCurrent;
-    let bfield = LarBfield;
-    let machine = MachineBuilder::new(&qfactor, &current, &bfield).build();
+    let machine = MachineBuilder::new(&qfactor, &LarBfield).build();
 
     let initial = InitialConditions::boozer(0.0, MagneticFlux::Toroidal(1.0), 0.0, 0.0, 1e-4, 1e-6);
 
@@ -104,9 +100,7 @@ fn out_of_bounds_initialization() {
 #[test]
 fn bad_magnetic_flux_initialization() {
     let qfactor = UnityQfactor::new(MagneticFlux::Toroidal(0.4));
-    let current = LarCurrent;
-    let bfield = LarBfield;
-    let machine = MachineBuilder::new(&qfactor, &current, &bfield).build();
+    let machine = MachineBuilder::new(&qfactor, &LarBfield).build();
 
     let initial =
         InitialConditions::boozer(0.0, MagneticFlux::Poloidal(0.02), 0.0, 0.0, 1e-4, 1e-6);
@@ -162,9 +156,7 @@ fn bad_magnetic_flux_initialization() {
 #[test]
 fn intersected_time_out() {
     let qfactor = UnityQfactor::new(MagneticFlux::Toroidal(0.5));
-    let current = LarCurrent;
-    let bfield = LarBfield;
-    let machine = MachineBuilder::new(&qfactor, &current, &bfield).build();
+    let machine = MachineBuilder::new(&qfactor, &LarBfield).build();
 
     let initial = InitialConditions::boozer(0.0, MagneticFlux::Toroidal(0.1), 0.0, 0.0, 1e-4, 0.0);
     let solver_params = SolverParams {

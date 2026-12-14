@@ -1,4 +1,4 @@
-"""Plots a CurrentObject's `g`, `I` and its derivatives with respect to `ψt` or `ψp`."""
+"""Plots a BfieldObjects's `g`, `I` and its derivatives with respect to `ψt` or `ψp`."""
 
 import argparse
 from dexter._utils import get_default_args
@@ -46,7 +46,7 @@ args = parser.parse_args()
 
 machine = Machine.FromNetcdf(args.nc_file, args.interpolation_type, "Bilinear")
 
-print(machine.current)
+print(machine.bfield)
 plot_current(machine, flux=args.flux, points=args.points, data=args.d, show=True)
 
 raise SystemExit

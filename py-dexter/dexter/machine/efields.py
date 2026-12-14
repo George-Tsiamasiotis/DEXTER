@@ -78,7 +78,6 @@ class GaussianEfield(MachineObject, Efield):
     >>> machine = dex.Machine(
     ...     geometry=geometry,
     ...     qfactor=dex.UnityQfactor(lcfs),
-    ...     current=dex.LarCurrent(),
     ...     bfield=dex.LarBfield(),
     ...     perturbation=dex.Perturbation(
     ...          [

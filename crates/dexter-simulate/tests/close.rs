@@ -21,10 +21,8 @@ use std::f64::consts::TAU;
 #[test]
 #[rustfmt::skip]
 fn field_line_single_period_uniQ() {
-    let qfactor = UnityQfactor::new(MagneticFlux::Toroidal(0.5));
-    let current = LarCurrent;
-    let bfield = LarBfield;
-    let machine = MachineBuilder::new(&qfactor, &current, &bfield).build();
+    let qfactor = UnityQfactor::new(MagneticFlux::Toroidal(0.4));
+    let machine = MachineBuilder::new(&qfactor, &LarBfield).build();
 
     let initial = InitialConditions::boozer(0.0, MagneticFlux::Toroidal(0.3), 1.0, 0.0, 1e-12, 0.0);
     let mut particle = Particle::new(&initial);
@@ -53,9 +51,7 @@ fn field_line_single_period_uniQ() {
 #[rustfmt::skip]
 fn trapped_particle_single_period_uniQ() {
     let qfactor = UnityQfactor::new(MagneticFlux::Toroidal(0.1));
-    let current = LarCurrent;
-    let bfield = LarBfield;
-    let machine = MachineBuilder::new(&qfactor, &current, &bfield).build();
+    let machine = MachineBuilder::new(&qfactor, &LarBfield).build();
 
     let initial = InitialConditions::boozer(0.0, MagneticFlux::Toroidal(0.02), 1.0, 0.0, 1e-6, 1e-6);
     let mut particle = Particle::new(&initial);
@@ -83,9 +79,7 @@ fn trapped_particle_single_period_uniQ() {
 #[rustfmt::skip]
 fn multiple_periods_frequencies_calculation() {
     let qfactor = UnityQfactor::new(MagneticFlux::Toroidal(0.1));
-    let current = LarCurrent;
-    let bfield = LarBfield;
-    let machine = MachineBuilder::new(&qfactor, &current, &bfield).build();
+    let machine = MachineBuilder::new(&qfactor, &LarBfield).build();
 
     // Taken from `trapped_particle_single_period_uniQ`
     let initial = InitialConditions::boozer(0.0, MagneticFlux::Toroidal(0.02), 1.0, 0.0, 1e-6, 1e-6);
@@ -135,9 +129,7 @@ fn multiple_periods_frequencies_calculation() {
 #[rustfmt::skip]
 fn close_stored_steps_and_qkinetic() {
     let qfactor = UnityQfactor::new(MagneticFlux::Toroidal(0.1));
-    let current = LarCurrent;
-    let bfield = LarBfield;
-    let machine = MachineBuilder::new(&qfactor, &current, &bfield).build();
+    let machine = MachineBuilder::new(&qfactor, &LarBfield).build();
 
     let initial = InitialConditions::boozer(0.0, MagneticFlux::Toroidal(0.02), 1.0, 0.0, 1e-6, 1e-6);
 

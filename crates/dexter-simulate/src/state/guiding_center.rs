@@ -205,7 +205,6 @@ impl GCState {
         self.calculate_modulos();
         self.calculate_other_flux(machine, caches)?;
         self.calculate_qfactor_quantities(machine, caches)?;
-        self.calculate_current_quantities(machine, caches)?;
         self.calculate_bfield_quantities(machine, caches)?;
         self.calculate_perturbation_quantities(machine, caches)?;
         self.calculate_efield_quantities(machine, caches)?;
@@ -324,20 +323,6 @@ impl GCState {
         Ok(())
     }
 
-    fn calculate_current_quantities(
-        &mut self,
-        machine: Machine,
-        caches: &mut IntegrationCaches,
-    ) -> Result<(), SimulationError> {
-        let current = machine.current();
-        let flux = *self.flux();
-        self.g = current.eval_g(flux, caches.flux_acc())?;
-        self.i = current.eval_i(flux, caches.flux_acc())?;
-        self.dg_dflux = current.eval_g_deriv(flux, caches.flux_acc())?;
-        self.di_dflux = current.eval_i_deriv(flux, caches.flux_acc())?;
-        Ok(())
-    }
-
     fn calculate_bfield_quantities(
         &mut self,
         machine: Machine,
@@ -345,6 +330,10 @@ impl GCState {
     ) -> Result<(), SimulationError> {
         let bfield = machine.bfield();
         let flux = *self.flux();
+        self.g = bfield.eval_g(flux, caches.flux_acc())?;
+        self.i = bfield.eval_i(flux, caches.flux_acc())?;
+        self.dg_dflux = bfield.eval_g_deriv(flux, caches.flux_acc())?;
+        self.di_dflux = bfield.eval_i_deriv(flux, caches.flux_acc())?;
         self.b = bfield.eval_b(flux, self.mod_theta, caches.acc())?;
         self.db_dflux = bfield.eval_deriv_flux(flux, self.mod_theta, caches.acc())?;
         self.db_dtheta = bfield.eval_deriv_theta(flux, self.mod_theta, caches.acc())?;

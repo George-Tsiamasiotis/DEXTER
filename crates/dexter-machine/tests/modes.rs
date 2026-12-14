@@ -162,9 +162,8 @@ fn nc_flute_mode() {
 fn analytical_array_flute_mode_equivalence() {
     let lcfs = MagneticFlux::Toroidal(0.45);
     let qfactor = UnityQfactor::new(lcfs);
-    let current = LarCurrent;
     let bfield = LarBfield;
-    let machine = MachineBuilder::new(&qfactor, &current, &bfield)
+    let machine = MachineBuilder::new(&qfactor, &bfield)
         .build();
 
     let statf = StaticFluteMode::new(1e-3, lcfs, 3, 2, PI);

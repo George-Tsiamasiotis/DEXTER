@@ -110,7 +110,6 @@ class EnergyPzetaPlane(_ReprStrImpl):
     >>> machine = dex.Machine(
     ...     geometry=geometry,
     ...     qfactor=dex.ParabolicQfactor(qaxis=1.1, qlast=3.5, lcfs=LCFS),
-    ...     current=dex.LarCurrent(),
     ...     bfield=dex.LarBfield(),
     ... )
     >>>
@@ -134,7 +133,6 @@ class EnergyPzetaPlane(_ReprStrImpl):
     def __init__(self, machine: Machine, mu: float) -> None:
         self._r = _PyEnergyPzetaPlane(
             machine.qfactor._r,
-            machine.current._r,
             machine.bfield._r,
             machine.efield._r,
             mu,
@@ -162,7 +160,6 @@ class EnergyPzetaPlane(_ReprStrImpl):
         """
         self._r.bifurcation_analysis(
             qfactor=self.machine.qfactor._r,
-            current=self.machine.current._r,
             bfield=self.machine.bfield._r,
             efield=self.machine.efield._r,
             pzeta_array=_into_pyarray1f64(pzeta_array),
@@ -182,7 +179,6 @@ class EnergyPzetaPlane(_ReprStrImpl):
         """
         self._r.calculate_critical_points(
             qfactor=self.machine.qfactor._r,
-            current=self.machine.current._r,
             bfield=self.machine.bfield._r,
             efield=self.machine.efield._r,
             pzeta_array=_into_pyarray1f64(pzeta_array),
@@ -202,7 +198,6 @@ class EnergyPzetaPlane(_ReprStrImpl):
         """
         self._r.calculate_boundary_extrema(
             qfactor=self.machine.qfactor._r,
-            current=self.machine.current._r,
             bfield=self.machine.bfield._r,
             efield=self.machine.efield._r,
             pzeta_array=_into_pyarray1f64(pzeta_array),
@@ -213,7 +208,6 @@ class EnergyPzetaPlane(_ReprStrImpl):
         [`CriticalPointKind`][dexter.CriticalPointKind]."""
         self._r.classify_critical_points(
             qfactor=self.machine.qfactor._r,
-            current=self.machine.current._r,
             bfield=self.machine.bfield._r,
             efield=self.machine.efield._r,
         )
@@ -223,7 +217,6 @@ class EnergyPzetaPlane(_ReprStrImpl):
         [`BoundaryExtremumKind`][dexter.BoundaryExtremumKind]."""
         self._r.classify_critical_points(
             qfactor=self.machine.qfactor._r,
-            current=self.machine.current._r,
             bfield=self.machine.bfield._r,
             efield=self.machine.efield._r,
         )

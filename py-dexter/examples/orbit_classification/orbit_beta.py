@@ -14,7 +14,6 @@ rlast = sqrt(2 * LCFS.value) * raxis  # `rlast` must be in [m]
 machine = dex.Machine(
     geometry=dex.LarGeometry(baxis=1, raxis=raxis, rlast=rlast),
     qfactor=dex.ParabolicQfactor(1.1, 3.9, LCFS),
-    current=dex.LarCurrent(),
     bfield=dex.LarBfield(),
 )
 

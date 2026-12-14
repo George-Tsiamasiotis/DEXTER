@@ -76,28 +76,6 @@ macro_rules! netcdf_path_getter_impl {
     };
 }
 
-/// Generates a getter for the object's Interpolation types
-#[doc(hidden)]
-#[macro_export]
-macro_rules! interp_type_getter_impl {
-    // 1D Interpolation
-    (1) => {
-        /// Returns the interpolation type.
-        #[must_use]
-        pub fn interp_type(&self) -> Interpolation1dType {
-            self.interp_type
-        }
-    };
-    // 2D Interpolation
-    (2) => {
-        /// Returns the interpolation type.
-        #[must_use]
-        pub fn interp_type(&self) -> Interpolation2dType {
-            self.interp_type
-        }
-    };
-}
-
 /// Generates a getter for the object's netCDF convention version.
 #[doc(hidden)]
 #[macro_export]

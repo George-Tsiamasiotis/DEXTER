@@ -172,41 +172,14 @@ class _PyQfactor:  # Trait and all possible getters
     @override
     def __str__(self) -> str: ...
 
-class _PyCurrent:  # Trait and all possible getters
-    machine_type: MachineType
-    psit_state: FluxCoordinateState
-    psip_state: FluxCoordinateState
-    path: str
-    netcdf_version: str
-    interp_type: Interpolation1dType
-
-    @classmethod
-    def build_lar(cls) -> _PyCurrent: ...
-    @classmethod
-    def build_nc(cls, path: str, interp_type: Interpolation1dType) -> _PyCurrent: ...
-    def is_good_flux(self, kind: MagneticFluxKind) -> bool: ...
-    def eval_g(self, psit: float, psip: float) -> float: ...
-    def eval_i(self, psit: float, psip: float) -> float: ...
-    def eval_g_deriv(self, psit: float, psip: float) -> float: ...
-    def eval_i_deriv(self, psit: float, psip: float) -> float: ...
-    def eval_g_deriv2(self, psit: float, psip: float) -> float: ...
-    def eval_i_deriv2(self, psit: float, psip: float) -> float: ...
-    def get_array(
-        self,
-        name: Literal["g_array", "i_array", "psit_array", "psip_array"],
-    ) -> Array1 | None: ...
-    @override
-    def __repr__(self) -> str: ...
-    @override
-    def __str__(self) -> str: ...
-
 class _PyBfield:  # Trait and all possible getters
     machine_type: MachineType
     psit_state: FluxCoordinateState
     psip_state: FluxCoordinateState
     path: str
     netcdf_version: str
-    interp_type: Interpolation2dType
+    interp1d_type: Interpolation1dType
+    interp2d_type: Interpolation2dType
     baxis: float
     padding: int
     padding_theta: float
@@ -219,10 +192,17 @@ class _PyBfield:  # Trait and all possible getters
     def build_nc(
         cls,
         path: str,
-        interp_type: Interpolation2dType,
+        interp1d_type: Interpolation1dType,
+        interp2d_type: Interpolation2dType,
         padding: int,
     ) -> _PyBfield: ...
     def is_good_flux(self, kind: MagneticFluxKind) -> bool: ...
+    def eval_g(self, psit: float, psip: float) -> float: ...
+    def eval_i(self, psit: float, psip: float) -> float: ...
+    def eval_g_deriv(self, psit: float, psip: float) -> float: ...
+    def eval_i_deriv(self, psit: float, psip: float) -> float: ...
+    def eval_g_deriv2(self, psit: float, psip: float) -> float: ...
+    def eval_i_deriv2(self, psit: float, psip: float) -> float: ...
     def eval_b(
         self,
         theta: float,
@@ -261,7 +241,14 @@ class _PyBfield:  # Trait and all possible getters
     ) -> float: ...
     def get_array(
         self,
-        name: Literal["theta_array", "theta_array_padded", "psit_array", "psip_array"],
+        name: Literal[
+            "g_array",
+            "i_array",
+            "theta_array",
+            "theta_array_padded",
+            "psit_array",
+            "psip_array",
+        ],
     ) -> Array1 | None: ...
     def get_array2d(self, name: Literal["b_array", "b_array_padded"]) -> Array2: ...
     @override
@@ -354,7 +341,7 @@ class _PyMode:  # Trait and all possible getters
         ati: int,
         phase: None | float | Array1,
         qfactor: _PyQfactor,
-        current: _PyCurrent,
+        bfield: _PyBfield,
     ) -> _PyMode: ...
     @classmethod
     def build_array_from_alpha_values(
@@ -368,7 +355,7 @@ class _PyMode:  # Trait and all possible getters
         ati: int,
         phase: None | float | Array1,
         qfactor: _PyQfactor,
-        current: _PyCurrent,
+        bfield: _PyBfield,
     ) -> _PyMode: ...
     @classmethod
     def build_array_from_custom_values(
@@ -382,8 +369,6 @@ class _PyMode:  # Trait and all possible getters
         alpha: None | float | Array1,
         phi: None | float | Array1,
         phase: None | float | Array1,
-        qfactor: _PyQfactor,
-        current: _PyCurrent,
     ) -> _PyMode: ...
     @classmethod
     def build_nc(
@@ -581,7 +566,6 @@ class _PyParticle:
     def finalize_initial_conditions(
         self,
         qfactor: _PyQfactor,
-        current: _PyCurrent,
         bfield: _PyBfield,
         efield: _PyEfield,
         perturbation: _PyPerturbation,
@@ -589,7 +573,6 @@ class _PyParticle:
     def integrate(
         self,
         qfactor: _PyQfactor,
-        current: _PyCurrent,
         bfield: _PyBfield,
         efield: _PyEfield,
         perturbation: _PyPerturbation,
@@ -599,7 +582,6 @@ class _PyParticle:
     def intersect(
         self,
         qfactor: _PyQfactor,
-        current: _PyCurrent,
         bfield: _PyBfield,
         efield: _PyEfield,
         perturbation: _PyPerturbation,
@@ -609,7 +591,6 @@ class _PyParticle:
     def close(
         self,
         qfactor: _PyQfactor,
-        current: _PyCurrent,
         bfield: _PyBfield,
         efield: _PyEfield,
         perturbation: _PyPerturbation,
@@ -619,7 +600,6 @@ class _PyParticle:
     def classify(
         self,
         qfactor: _PyQfactor,
-        current: _PyCurrent,
         bfield: _PyBfield,
     ) -> None: ...
     def print_caches(self) -> None: ...
@@ -684,7 +664,6 @@ class _PyQueue:
     def finalize_initial_conditions(
         self,
         qfactor: _PyQfactor,
-        current: _PyCurrent,
         bfield: _PyBfield,
         efield: _PyEfield,
         perturbation: _PyPerturbation,
@@ -692,7 +671,6 @@ class _PyQueue:
     def integrate(
         self,
         qfactor: _PyQfactor,
-        current: _PyCurrent,
         bfield: _PyBfield,
         efield: _PyEfield,
         perturbation: _PyPerturbation,
@@ -702,7 +680,6 @@ class _PyQueue:
     def intersect(
         self,
         qfactor: _PyQfactor,
-        current: _PyCurrent,
         bfield: _PyBfield,
         efield: _PyEfield,
         perturbation: _PyPerturbation,
@@ -712,7 +689,6 @@ class _PyQueue:
     def close(
         self,
         qfactor: _PyQfactor,
-        current: _PyCurrent,
         bfield: _PyBfield,
         efield: _PyEfield,
         perturbation: _PyPerturbation,
@@ -722,7 +698,6 @@ class _PyQueue:
     def classify(
         self,
         qfactor: _PyQfactor,
-        current: _PyCurrent,
         bfield: _PyBfield,
         efield: _PyEfield,
     ) -> None: ...
@@ -777,7 +752,6 @@ class _PyGCHamiltonian:
     def eval(
         cls,
         qfactor: _PyQfactor,
-        current: _PyCurrent,
         bfield: _PyBfield,
         efield: _PyEfield,
         theta: float,
@@ -789,7 +763,6 @@ class _PyGCHamiltonian:
     def eval_array(
         cls,
         qfactor: _PyQfactor,
-        current: _PyCurrent,
         bfield: _PyBfield,
         efield: _PyEfield,
         theta_array: Array1,
@@ -801,7 +774,6 @@ class _PyGCHamiltonian:
     def eval_grid(
         cls,
         qfactor: _PyQfactor,
-        current: _PyCurrent,
         bfield: _PyBfield,
         efield: _PyEfield,
         theta_array: Array1,
@@ -813,7 +785,6 @@ class _PyGCHamiltonian:
     def eval_rho_array(
         cls,
         qfactor: _PyQfactor,
-        current: _PyCurrent,
         bfield: _PyBfield,
         efield: _PyEfield,
         theta_array: Array1,
@@ -825,7 +796,6 @@ class _PyGCHamiltonian:
     def eval_rho_array_perturbed(
         cls,
         qfactor: _PyQfactor,
-        current: _PyCurrent,
         bfield: _PyBfield,
         efield: _PyEfield,
         perturbation: _PyPerturbation,
@@ -840,7 +810,6 @@ class _PyGCHamiltonian:
     def eval_rho_array_line(
         cls,
         qfactor: _PyQfactor,
-        current: _PyCurrent,
         bfield: _PyBfield,
         efield: _PyEfield,
         perturbation: _PyPerturbation,
@@ -855,7 +824,6 @@ class _PyGCHamiltonian:
     def eval_theta_dot_array(
         cls,
         qfactor: _PyQfactor,
-        current: _PyCurrent,
         bfield: _PyBfield,
         efield: _PyEfield,
         theta_array: Array1,
@@ -874,7 +842,6 @@ class _PyStationaryCurve:
     def __init__(
         self,
         qfactor: _PyQfactor,
-        current: _PyCurrent,
         bfield: _PyBfield,
     ) -> None: ...
     def __len__(self) -> int: ...
@@ -947,7 +914,6 @@ class _PyEnergyPzetaPlane:
     def __init__(
         self,
         qfactor: _PyQfactor,
-        current: _PyCurrent,
         bfield: _PyBfield,
         efield: _PyEfield,
         mu: float,
@@ -955,7 +921,6 @@ class _PyEnergyPzetaPlane:
     def bifurcation_analysis(
         self,
         qfactor: _PyQfactor,
-        current: _PyCurrent,
         bfield: _PyBfield,
         efield: _PyEfield,
         pzeta_array: Array1,
@@ -963,7 +928,6 @@ class _PyEnergyPzetaPlane:
     def calculate_critical_points(
         self,
         qfactor: _PyQfactor,
-        current: _PyCurrent,
         bfield: _PyBfield,
         efield: _PyEfield,
         pzeta_array: Array1,
@@ -971,7 +935,6 @@ class _PyEnergyPzetaPlane:
     def calculate_boundary_extrema(
         self,
         qfactor: _PyQfactor,
-        current: _PyCurrent,
         bfield: _PyBfield,
         efield: _PyEfield,
         pzeta_array: Array1,
@@ -979,14 +942,12 @@ class _PyEnergyPzetaPlane:
     def classify_critical_points(
         self,
         qfactor: _PyQfactor,
-        current: _PyCurrent,
         bfield: _PyBfield,
         efield: _PyEfield,
     ) -> None: ...
     def classify_boundary_extrema(
         self,
         qfactor: _PyQfactor,
-        current: _PyCurrent,
         bfield: _PyBfield,
         efield: _PyEfield,
     ) -> None: ...

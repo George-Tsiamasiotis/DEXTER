@@ -11,6 +11,7 @@ from dexter.types import (
     Array1,
     Array2,
     ArrayShape,
+    Interpolation1dType,
     Interpolation2dType,
     NetCDFVersion,
 )
@@ -18,7 +19,7 @@ from dexter.types import (
 
 class LarBfield(MachineObject, Bfield):
     r"""Analytical Large Aspect Ratio magnetic field with
-    $B(\psi_t,\theta) = 1-\sqrt{2\psi_t}\cos\theta$.
+    $B(\psi_t,\theta) = 1-\sqrt{2\psi_t}\cos\theta$, $g=1$ and $I=0$.
 
     No $\psi_t$ bounds checks are performed in evaluations.
 
@@ -47,8 +48,10 @@ class NcBfield(MachineObject, Bfield):
     ----------
     path
         The path to the NetCDF file.
-    interp_type
-        The 2D interpolation type.
+    interp1d_type
+        The 1D interpolation type for the 1D quantities.
+    interp2d_type
+        The 2D interpolation type for the 2D quantities.
     padding
         Sets the left-right $\theta$ padding width.
 
@@ -72,7 +75,9 @@ class NcBfield(MachineObject, Bfield):
         The path to the netCDF file.
     netcdf_version
         The netCDF file's version (SemVer).
-    interp_type
+    interp1d_type
+        The 1D interpolation type.
+    interp2d_type
         The 2D interpolation type.
     baxis
         The magnetic field strength on the axis $B_0$ in $[T]$.
@@ -93,6 +98,10 @@ class NcBfield(MachineObject, Bfield):
         The poloidal angle $\theta$ values.
     theta_array_padded
         The **padded** $\theta$ values.
+    g_array
+        The poloidal current's $g$ values.
+    i_array
+        The poloidal current's $I$ values.
     b_array
         The magnetic field $B$ values.
     b_array_padded
@@ -101,7 +110,7 @@ class NcBfield(MachineObject, Bfield):
     Example
     -------
     ``` py
-    >>> bfield = dex.NcBfield(path, "Bicubic", padding=20)
+    >>> bfield = dex.NcBfield(path, "Akima", "Bicubic", padding=20)
 
     ```
     """
@@ -109,7 +118,8 @@ class NcBfield(MachineObject, Bfield):
     _r: _PyBfield
     path: str
     netcdf_version: NetCDFVersion
-    interp_type: Interpolation2dType
+    interp1d_type: Interpolation1dType
+    interp2d_type: Interpolation2dType
     baxis: float
     padding: int
     padding_theta: float
@@ -119,16 +129,18 @@ class NcBfield(MachineObject, Bfield):
     def __init__(
         self,
         path: str,
-        interp_type: Interpolation2dType,
+        interp1d_type: Interpolation1dType,
+        interp2d_type: Interpolation2dType,
         padding: int = 15,
     ) -> None:
-        self._r = _PyBfield.build_nc(path, interp_type, padding)
+        self._r = _PyBfield.build_nc(path, interp1d_type, interp2d_type, padding)
         MachineObject.__init__(self)
         Bfield.__init__(self)
 
         self.path = self._r.path
         self.netcdf_version = Version.parse(self._r.netcdf_version)
-        self.interp_type = self._r.interp_type
+        self.interp1d_type = self._r.interp1d_type
+        self.interp2d_type = self._r.interp2d_type
         self.baxis = self._r.baxis
         self.padding = self._r.padding
         self.padding_theta = self._r.padding_theta
@@ -153,6 +165,18 @@ class NcBfield(MachineObject, Bfield):
     def theta_array_padded(self) -> Array1:
         array = self._r.get_array("theta_array_padded")
         assert array is not None, "theta_array_padded always exists"
+        return array
+
+    @cached_property  # immutable type
+    def g_array(self) -> Array1:
+        array = self._r.get_array("g_array")
+        assert array is not None, "g_array always exists"
+        return array
+
+    @cached_property  # immutable type
+    def i_array(self) -> Array1:
+        array = self._r.get_array("i_array")
+        assert array is not None, "i_array always exists"
         return array
 
     @cached_property  # immutable type

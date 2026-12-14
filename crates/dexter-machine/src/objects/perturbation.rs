@@ -582,7 +582,6 @@ mod perturbation_evals {
 
     const LCFS: MagneticFlux = Toroidal(0.45);
     const QFACTOR: UnityQfactor = UnityQfactor::new(LCFS);
-    const CURRENT: LarCurrent = LarCurrent;
     const BFIELD: LarBfield = LarBfield;
 
     #[rustfmt::skip]
@@ -644,7 +643,7 @@ mod perturbation_evals {
 
     #[test]
     fn single_time_dependent_mode() {
-        let machine = MachineBuilder::new(&QFACTOR, &CURRENT, &BFIELD).build();
+        let machine = MachineBuilder::new(&QFACTOR, &BFIELD).build();
         let num = 10;
         let psits = Array1::linspace(0.0, LCFS.value(), num);
         let flux_array = MagneticFluxArray::Toroidal(psits.clone());

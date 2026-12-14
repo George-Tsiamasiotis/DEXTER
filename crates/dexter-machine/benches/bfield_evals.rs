@@ -3,6 +3,7 @@
 #![allow(unused_results)]
 
 use criterion::{Criterion, criterion_group, criterion_main};
+use dexter_common::{Interpolation1dType::Cubic, Interpolation2dType::Bicubic};
 use dexter_machine::extract::TEST_NETCDF_PATH;
 use dexter_machine::*;
 
@@ -15,9 +16,47 @@ fn bfield_evals(c: &mut Criterion) {
     let (psit, theta) = (MagneticFlux::Toroidal(0.1), 1.0);
 
     let lar_bfield = LarBfield;
-    let nc_bfield = NcBfieldBuilder::new(&path, Interpolation2dType::Bicubic)
-        .build()
-        .unwrap();
+    let nc_bfield = NcBfieldBuilder::new(&path, Cubic, Bicubic).build().unwrap();
+
+    // ===========================================================================================
+
+    let mut group = c.benchmark_group("Bfield g(ψ) evaluation");
+
+    group.bench_with_input("LarBfield", &psit, |b, &psit| {
+        b.iter(|| {
+            lar_bfield
+                .eval_g(black_box(psit), black_box(acc.xacc()))
+                .unwrap()
+        });
+    });
+    group.bench_with_input("NcBfield", &psit, |b, &psit| {
+        b.iter(|| {
+            nc_bfield
+                .eval_g(black_box(psit), black_box(acc.xacc()))
+                .unwrap()
+        });
+    });
+    group.finish();
+
+    // ===========================================================================================
+
+    let mut group = c.benchmark_group("Bfield dg(ψ)/dψ evaluation");
+
+    group.bench_with_input("LarBfield", &psit, |b, &psit| {
+        b.iter(|| {
+            lar_bfield
+                .eval_g_deriv(black_box(psit), black_box(acc.xacc()))
+                .unwrap()
+        });
+    });
+    group.bench_with_input("NcBfield", &psit, |b, &psit| {
+        b.iter(|| {
+            nc_bfield
+                .eval_g_deriv(black_box(psit), black_box(acc.xacc()))
+                .unwrap()
+        });
+    });
+    group.finish();
 
     // ===========================================================================================
 

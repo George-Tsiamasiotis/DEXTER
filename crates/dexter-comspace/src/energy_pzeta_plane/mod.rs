@@ -154,11 +154,11 @@ impl EnergyPzetaPlane {
 
         // Use `unwrap_or_else` for lazy evaluation and avoid panic
         let gaxis = machine
-            .current()
+            .bfield()
             .eval_g(psit_axis, acc.xacc())
             .unwrap_or_else(|_| {
                 machine
-                    .current()
+                    .bfield()
                     .eval_g(psip_axis, acc.xacc())
                     .expect("At least one of the evaluations will always succeed")
             });
@@ -199,11 +199,11 @@ impl EnergyPzetaPlane {
 
         // Use `unwrap_or_else` for lazy evaluation and avoid panic
         let glast = machine
-            .current()
+            .bfield()
             .eval_g(psit_last, acc.xacc())
             .unwrap_or_else(|_| {
                 machine
-                    .current()
+                    .bfield()
                     .eval_g(psip_last, acc.xacc())
                     .expect("At least one of the evaluations will always succeed")
             });
@@ -242,11 +242,11 @@ impl EnergyPzetaPlane {
 
         // Use `unwrap_or_else` for lazy evaluation and avoid panic
         let glast = machine
-            .current()
+            .bfield()
             .eval_g(psit_last, acc.xacc())
             .unwrap_or_else(|_| {
                 machine
-                    .current()
+                    .bfield()
                     .eval_g(psip_last, acc.xacc())
                     .expect("At least one of the evaluations will always succeed")
             });

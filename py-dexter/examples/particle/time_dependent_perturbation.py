@@ -11,7 +11,6 @@ geometry = dex.LarGeometry(baxis=3, raxis=raxis, rlast=rlast)
 machine = dex.Machine(
     geometry=geometry,
     qfactor=dex.ParabolicQfactor(qaxis=1.1, qlast=3.9, lcfs=LCFS),
-    current=dex.LarCurrent(),
     bfield=dex.LarBfield(),
 )
 

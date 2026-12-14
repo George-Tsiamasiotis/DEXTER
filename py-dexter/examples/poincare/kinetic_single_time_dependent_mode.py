@@ -9,7 +9,6 @@ LCFS = geometry.psit_last
 machine = dex.Machine(
     geometry=geometry,
     qfactor=dex.ParabolicQfactor(qaxis=1.1, qlast=4.3, lcfs=LCFS),
-    current=dex.LarCurrent(),
     bfield=dex.LarBfield(),
 )
 

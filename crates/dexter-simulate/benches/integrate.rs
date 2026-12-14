@@ -12,13 +12,11 @@ use criterion::{Criterion, criterion_group, criterion_main};
 fn integrate_benchmark(c: &mut Criterion) {
     let lcfs = MagneticFlux::Toroidal(0.45);
     let qfactor = ParabolicQfactor::new(1.1, 3.9, lcfs);
-    let current = LarCurrent;
-    let bfield = LarBfield;
     let perturbation = Perturbation::new(vec![
         Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 2, 0.0)),
         Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 4, 0.0)),
     ]);
-    let machine = MachineBuilder::new(&qfactor, &current, &bfield)
+    let machine = MachineBuilder::new(&qfactor, &LarBfield)
         .with_perturbation(&perturbation)
         .build();
 

@@ -40,6 +40,11 @@ pub struct GCHamiltonian;
 impl GCHamiltonian {
     /// Evaluates the Hamiltonian in a `(θ, ψ; Pζ, μ)` point.
     ///
+    /// # Note
+    ///
+    /// This method can evaluate the Hamiltonian in both flux coordinates (e.g. for both kinds of `flux`),
+    /// as long as the needed conversion is defined by the `machine.qfactor()` object.
+    ///
     /// # Errors
     ///
     /// + This method returns an [`EvalError`] if `flux` is out of bounds.
@@ -53,11 +58,10 @@ impl GCHamiltonian {
     /// # use dexter_comspace::*;
     /// let lcfs = MagneticFlux::Toroidal(0.05);
     /// let qfactor = ParabolicQfactor::new(1.1, 3.9, lcfs);
-    /// let current = LarCurrent;
     /// let bfield = LarBfield;
     /// let efield = GaussianEfield::new(5e-4, lcfs * 0.9, 0.02 * lcfs.value());
     ///
-    /// let machine = MachineBuilder::new(&qfactor, &current, &bfield)
+    /// let machine = MachineBuilder::new(&qfactor, &bfield)
     ///     .with_efield(&efield)
     ///     .build();
     ///
@@ -84,19 +88,18 @@ impl GCHamiltonian {
         let acc = &mut Accelerator2d::new();
         let theta = theta.rem_euclid(TAU);
 
-        // FIXME: only use the 'good' flux to avoid inconsistencies
         let (b, g, phi, psip): (f64, f64, f64, MagneticFlux);
         match (machine.good_flux(), flux.kind()) {
             // Use the passed `flux` in the `b` and `g` calculations to avoid error propagation
             (Toroidal, Toroidal) => {
                 b = machine.bfield().eval_b(flux, theta, acc)?;
-                g = machine.current().eval_g(flux, acc.xacc())?;
+                g = machine.bfield().eval_g(flux, acc.xacc())?;
                 psip = machine.qfactor().eval_other(flux, acc.xacc())?;
                 phi = machine.efield().eval_phi(flux)?;
             }
             (Poloidal, Poloidal) => {
                 b = machine.bfield().eval_b(flux, theta, acc)?;
-                g = machine.current().eval_g(flux, acc.xacc())?;
+                g = machine.bfield().eval_g(flux, acc.xacc())?;
                 phi = machine.efield().eval_phi(flux)?;
                 psip = flux;
             }
@@ -104,14 +107,14 @@ impl GCHamiltonian {
             (Toroidal, Poloidal) => {
                 let psit = machine.qfactor().eval_other(flux, acc.xacc())?;
                 b = machine.bfield().eval_b(psit, theta, acc)?;
-                g = machine.current().eval_g(psit, acc.xacc())?;
+                g = machine.bfield().eval_g(psit, acc.xacc())?;
                 phi = machine.efield().eval_phi(psit)?;
                 psip = flux;
             }
             (Poloidal, Toroidal) => {
                 psip = machine.qfactor().eval_other(flux, acc.xacc())?;
                 b = machine.bfield().eval_b(psip, theta, acc)?;
-                g = machine.current().eval_g(psip, acc.xacc())?;
+                g = machine.bfield().eval_g(psip, acc.xacc())?;
                 phi = machine.efield().eval_phi(psip)?;
             }
         };
@@ -140,11 +143,10 @@ impl GCHamiltonian {
     /// # use dexter_comspace::*;
     /// let lcfs = MagneticFlux::Toroidal(0.05);
     /// let qfactor = ParabolicQfactor::new(1.1, 3.9, lcfs);
-    /// let current = LarCurrent;
     /// let bfield = LarBfield;
     /// let efield = GaussianEfield::new(5e-4, lcfs * 0.9, 0.02 * lcfs.value());
     ///
-    /// let machine = MachineBuilder::new(&qfactor, &current, &bfield)
+    /// let machine = MachineBuilder::new(&qfactor, &bfield)
     ///     .with_efield(&efield)
     ///     .build();
     ///
@@ -174,12 +176,12 @@ impl GCHamiltonian {
         let theta = theta.rem_euclid(TAU);
 
         let q = machine.qfactor().eval_q(flux, acc.xacc())?;
-        let g = machine.current().eval_g(flux, acc.xacc())?;
-        let i = machine.current().eval_i(flux, acc.xacc())?;
+        let g = machine.bfield().eval_g(flux, acc.xacc())?;
+        let i = machine.bfield().eval_i(flux, acc.xacc())?;
         let b = machine.bfield().eval_b(flux, theta, acc)?;
 
-        let mut dg = machine.current().eval_g_deriv(flux, acc.xacc())?;
-        let mut di = machine.current().eval_i_deriv(flux, acc.xacc())?;
+        let mut dg = machine.bfield().eval_g_deriv(flux, acc.xacc())?;
+        let mut di = machine.bfield().eval_i_deriv(flux, acc.xacc())?;
         let mut db = machine.bfield().eval_deriv_flux(flux, theta, acc)?;
         let mut dphi = machine.efield().eval_phi_deriv(flux)?;
 
@@ -217,12 +219,9 @@ mod test {
     #[test]
     fn gc_hamiltonian_evaluate_machine_good_both() {
         let lcfs = Toroidal(0.1);
-        let unity_qfactor = UnityQfactor::new(lcfs);
-        let qfactor = unity_qfactor;
-        let current = LarCurrent;
-        let bfield = LarBfield;
+        let qfactor = UnityQfactor::new(lcfs);
         let efield = GaussianEfield::new(5e-4, lcfs * 0.9, 0.02 * lcfs.value());
-        let machine = MachineBuilder::new(&qfactor, &current, &bfield)
+        let machine = MachineBuilder::new(&qfactor, &LarBfield)
             .with_efield(&efield)
             .build();
 
@@ -233,12 +232,13 @@ mod test {
     #[test]
     fn gc_hamiltonian_evaluate_machine_good_psit() {
         let path = std::path::PathBuf::from(TOROIDAL_TEST_NETCDF_PATH);
-        let qfactor = NcQfactorBuilder::new(&path, Steffen).build().unwrap();
-        let current = NcCurrentBuilder::new(&path, Steffen).build().unwrap();
-        let bfield = NcBfieldBuilder::new(&path, Bicubic).build().unwrap();
+        let qfactor = NcQfactorBuilder::new(&path, Linear).build().unwrap();
+        let bfield = NcBfieldBuilder::new(&path, Linear, Bilinear)
+            .build()
+            .unwrap();
         let lcfs = qfactor.psit_last();
         let efield = GaussianEfield::new(5e-4, lcfs * 0.9, 0.02 * lcfs.value());
-        let machine = MachineBuilder::new(&qfactor, &current, &bfield)
+        let machine = MachineBuilder::new(&qfactor, &bfield)
             .with_efield(&efield)
             .build();
 
@@ -250,12 +250,13 @@ mod test {
     #[test]
     fn gc_hamiltonian_evaluate_machine_good_psip() {
         let path = std::path::PathBuf::from(POLOIDAL_TEST_NETCDF_PATH);
-        let qfactor = NcQfactorBuilder::new(&path, Steffen).build().unwrap();
-        let current = NcCurrentBuilder::new(&path, Steffen).build().unwrap();
-        let bfield = NcBfieldBuilder::new(&path, Bicubic).build().unwrap();
+        let qfactor = NcQfactorBuilder::new(&path, Linear).build().unwrap();
+        let bfield = NcBfieldBuilder::new(&path, Linear, Bilinear)
+            .build()
+            .unwrap();
         let lcfs = qfactor.psip_last();
         let efield = GaussianEfield::new(5e-4, lcfs * 0.9, 0.02 * lcfs.value());
-        let machine = MachineBuilder::new(&qfactor, &current, &bfield)
+        let machine = MachineBuilder::new(&qfactor, &bfield)
             .with_efield(&efield)
             .build();
 

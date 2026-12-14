@@ -229,7 +229,6 @@ class ArrayFluteMode(MachineObject, Mode):
         >>> machine = dex.Machine(
         ...     geometry=geometry,
         ...     qfactor=dex.UnityQfactor(lcfs),
-        ...     current=dex.LarCurrent(),
         ...     bfield=dex.LarBfield(),
         ... )
         >>>
@@ -260,7 +259,7 @@ class ArrayFluteMode(MachineObject, Mode):
             ati=analytical_threshold_index,
             phase=phase,
             qfactor=machine.qfactor._r,
-            current=machine.current._r,
+            bfield=machine.bfield._r,
         )
         MachineObject.__init__(obj)
         Mode.__init__(obj)
@@ -326,7 +325,6 @@ class ArrayFluteMode(MachineObject, Mode):
         >>> machine = dex.Machine(
         ...     geometry=geometry,
         ...     qfactor=dex.UnityQfactor(lcfs),
-        ...     current=dex.LarCurrent(),
         ...     bfield=dex.LarBfield(),
         ... )
         >>>
@@ -358,7 +356,7 @@ class ArrayFluteMode(MachineObject, Mode):
             ati=analytical_threshold_index,
             phase=phase,
             qfactor=machine.qfactor._r,
-            current=machine.current._r,
+            bfield=machine.bfield._r,
         )
         MachineObject.__init__(obj)
         Mode.__init__(obj)
@@ -373,7 +371,6 @@ class ArrayFluteMode(MachineObject, Mode):
         m: int,
         n: int,
         omega: float,
-        machine: Machine,
         #
         alpha: None | float | Array1 = None,
         phi: None | float | Array1 = None,
@@ -397,8 +394,6 @@ class ArrayFluteMode(MachineObject, Mode):
             The toroidal mode number $n$.
         omega
             The mode frequency $\omega$, in Normalized Units.
-        machine
-            The machine. This is needed to calculate the $\phi(\psi)$ values.
 
         Other Parameters
         ----------------
@@ -417,14 +412,7 @@ class ArrayFluteMode(MachineObject, Mode):
         Example
         -------
         ``` py
-        >>> geometry=dex.LarGeometry(baxis=2, raxis=2.75, rlast=0.5)
-        >>> lcfs = geometry.psit_last
-        >>> machine = dex.Machine(
-        ...     geometry=geometry,
-        ...     qfactor=dex.UnityQfactor(lcfs),
-        ...     current=dex.LarCurrent(),
-        ...     bfield=dex.LarBfield(),
-        ... )
+        >>> lcfs = dex.MagneticFlux.Toroidal(0.2)
         >>>
         >>> psit_values = np.linspace(0, 1, 50) * lcfs.value
         >>> psit_array = dex.MagneticFluxArray.Toroidal(psit_values)
@@ -440,7 +428,6 @@ class ArrayFluteMode(MachineObject, Mode):
         ...     m=1,
         ...     n=5,
         ...     omega=1e-3,
-        ...     machine=machine,
         ... )
 
         ```
@@ -456,8 +443,6 @@ class ArrayFluteMode(MachineObject, Mode):
             alpha=alpha,
             phi=phi,
             phase=phase,
-            qfactor=machine.qfactor._r,
-            current=machine.current._r,
         )
         MachineObject.__init__(obj)
         Mode.__init__(obj)

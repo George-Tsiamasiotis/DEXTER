@@ -1,6 +1,6 @@
 [project]
 name = "dexter"
-version = "0.2.9-pre.1"
+version = "0.2.9-pre.2"
 description = "Calculations and simulations in analytical and reconstructed configurations of toroidal fusion devices."
 readme = "README.md"
 authors = [
@@ -45,7 +45,7 @@ test = [
 ]
 docs = [
     "mkdocstrings-python>=2.0.9",
-    "zensical>=0.1.6",
+    "zensical==0.1.5",
 ]
 
 [tool.pytest.ini_options]
@@ -80,7 +80,7 @@ strictSetInference = true
 deprecateTypingAliases = true
 reportMissingTypeStubs = "error"
 reportConstantRedefinition = "error"
-reportDeprecated = "error"
+reportDeprecated = "warning"
 reportDuplicateImport = "warning"
 reportIncompleteStub = "error"
 reportInconsistentConstructor = "error"

@@ -17,7 +17,6 @@ nav = [
         "reference/machine/base.md",
         "reference/machine/geometries.md",
         "reference/machine/qfactors.md",
-        "reference/machine/currents.md",
         "reference/machine/bfields.md",
         "reference/machine/efields.md",
         "reference/machine/modes.md",

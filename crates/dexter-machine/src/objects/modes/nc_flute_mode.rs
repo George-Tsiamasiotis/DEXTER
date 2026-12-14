@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use crate::debug_assert_non_negative_flux;
 use crate::objects::{FluxCoordinateArray, FluxCoordinateState};
 use crate::{
-    ArrayFluteMode, ArrayFluteModeBuilder, EvalError, Interpolation1dType, LarBfield, LarCurrent,
+    ArrayFluteMode, ArrayFluteModeBuilder, EvalError, Interpolation1dType, LarBfield,
     MachineBuilder, MachineError, MachineObject, MachineType, MagneticFlux, MagneticFluxArray,
     MagneticFluxKind, Mode, ModeCache, UnityQfactor,
 };
@@ -161,7 +161,7 @@ impl NcFluteMode {
 
         // Phony unused machine, since we set the potential `φ` to `0.0`
         let qfactor = &UnityQfactor::new(MagneticFlux::Toroidal(f64::NAN));
-        let phony_machine = MachineBuilder::new(qfactor, &LarCurrent, &LarBfield).build();
+        let phony_machine = MachineBuilder::new(qfactor, &LarBfield).build();
 
         let build_single = |flux: &MagneticFluxArray| {
             let mut _builder =

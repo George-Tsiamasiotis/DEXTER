@@ -25,7 +25,6 @@ impl PyGCHamiltonian {
     pub fn eval(
         _: &Bound<'_, PyType>,
         qfactor: &PyQfactor,
-        current: &PyCurrent,
         bfield: &PyBfield,
         efield: &PyEfield,
         theta: f64,
@@ -33,7 +32,7 @@ impl PyGCHamiltonian {
         pzeta: f64,
         mu: f64,
     ) -> Result<f64> {
-        let machine = MachineBuilder::new(qfactor.inner(), current.inner(), bfield.inner())
+        let machine = MachineBuilder::new(qfactor.inner(), bfield.inner())
             .with_efield(efield.inner())
             .build();
         Ok(GCHamiltonian::eval(machine, theta, flux.0, pzeta, mu)?)
@@ -44,7 +43,6 @@ impl PyGCHamiltonian {
         _: &Bound<'_, PyType>,
         py: Python<'py>,
         qfactor: &PyQfactor,
-        current: &PyCurrent,
         bfield: &PyBfield,
         efield: &PyEfield,
         theta_array: PyReadonlyArray1<f64>,
@@ -52,7 +50,7 @@ impl PyGCHamiltonian {
         pzeta: f64,
         mu: f64,
     ) -> Result<Bound<'py, PyArray1<f64>>> {
-        let machine = MachineBuilder::new(qfactor.inner(), current.inner(), bfield.inner())
+        let machine = MachineBuilder::new(qfactor.inner(), bfield.inner())
             .with_efield(efield.inner())
             .build();
         let array =
@@ -65,7 +63,6 @@ impl PyGCHamiltonian {
         _: &Bound<'_, PyType>,
         py: Python<'py>,
         qfactor: &PyQfactor,
-        current: &PyCurrent,
         bfield: &PyBfield,
         efield: &PyEfield,
         theta_array: PyReadonlyArray1<f64>,
@@ -73,7 +70,7 @@ impl PyGCHamiltonian {
         pzeta: f64,
         mu: f64,
     ) -> Result<Bound<'py, PyArray2<f64>>> {
-        let machine = MachineBuilder::new(qfactor.inner(), current.inner(), bfield.inner())
+        let machine = MachineBuilder::new(qfactor.inner(), bfield.inner())
             .with_efield(efield.inner())
             .build();
         let grid =
@@ -86,7 +83,6 @@ impl PyGCHamiltonian {
         _: &Bound<'_, PyType>,
         py: Python<'py>,
         qfactor: &PyQfactor,
-        current: &PyCurrent,
         bfield: &PyBfield,
         efield: &PyEfield,
         theta_array: PyReadonlyArray1<f64>,
@@ -94,7 +90,7 @@ impl PyGCHamiltonian {
         energy: f64,
         mu: f64,
     ) -> Result<Bound<'py, PyArray1<f64>>> {
-        let machine = MachineBuilder::new(qfactor.inner(), current.inner(), bfield.inner())
+        let machine = MachineBuilder::new(qfactor.inner(), bfield.inner())
             .with_efield(efield.inner())
             .build();
         let array = GCHamiltonian::eval_rho_array(
@@ -112,7 +108,6 @@ impl PyGCHamiltonian {
         _: &Bound<'_, PyType>,
         py: Python<'py>,
         qfactor: &PyQfactor,
-        current: &PyCurrent,
         bfield: &PyBfield,
         efield: &PyEfield,
         perturbation: &PyPerturbation,
@@ -123,7 +118,7 @@ impl PyGCHamiltonian {
         energy: f64,
         mu: f64,
     ) -> Result<Bound<'py, PyArray1<f64>>> {
-        let machine = MachineBuilder::new(qfactor.inner(), current.inner(), bfield.inner())
+        let machine = MachineBuilder::new(qfactor.inner(), bfield.inner())
             .with_perturbation(perturbation.inner())
             .with_efield(efield.inner())
             .build();
@@ -144,7 +139,6 @@ impl PyGCHamiltonian {
         _: &Bound<'_, PyType>,
         py: Python<'py>,
         qfactor: &PyQfactor,
-        current: &PyCurrent,
         bfield: &PyBfield,
         efield: &PyEfield,
         perturbation: &PyPerturbation,
@@ -155,7 +149,7 @@ impl PyGCHamiltonian {
         eprime: f64,
         mu: f64,
     ) -> Result<(Bound<'py, PyArray1<f64>>, Bound<'py, PyArray1<f64>>)> {
-        let machine = MachineBuilder::new(qfactor.inner(), current.inner(), bfield.inner())
+        let machine = MachineBuilder::new(qfactor.inner(), bfield.inner())
             .with_perturbation(perturbation.inner())
             .with_efield(efield.inner())
             .build();
@@ -179,7 +173,6 @@ impl PyGCHamiltonian {
         _: &Bound<'_, PyType>,
         py: Python<'py>,
         qfactor: &PyQfactor,
-        current: &PyCurrent,
         bfield: &PyBfield,
         efield: &PyEfield,
         theta_array: PyReadonlyArray1<f64>,
@@ -187,7 +180,7 @@ impl PyGCHamiltonian {
         pzeta: f64,
         mu: f64,
     ) -> Result<Bound<'py, PyArray1<f64>>> {
-        let machine = MachineBuilder::new(qfactor.inner(), current.inner(), bfield.inner())
+        let machine = MachineBuilder::new(qfactor.inner(), bfield.inner())
             .with_efield(efield.inner())
             .build();
         let array = GCHamiltonian::eval_theta_dot_array(
@@ -209,8 +202,8 @@ pub struct PyStationaryCurve(pub StationaryCurve);
 #[pymethods]
 impl PyStationaryCurve {
     #[new]
-    pub fn new(qfactor: &PyQfactor, current: &PyCurrent, bfield: &PyBfield) -> Self {
-        let machine = MachineBuilder::new(qfactor.inner(), current.inner(), bfield.inner()).build();
+    pub fn new(qfactor: &PyQfactor, bfield: &PyBfield) -> Self {
+        let machine = MachineBuilder::new(qfactor.inner(), bfield.inner()).build();
         Self(StationaryCurve::new(machine))
     }
 

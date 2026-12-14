@@ -12,8 +12,6 @@ fn integration_cache_analytical_eq_flute_mode() {
     use MagneticFlux::*;
     let lcfs = Toroidal(0.45);
     let qfactor = ParabolicQfactor::new(1.1, 3.9, lcfs);
-    let current = LarCurrent;
-    let bfield = LarBfield;
     let perturbation = Perturbation::new(vec![
         Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 2, 0.0)),
         Box::new(StaticFluteMode::new(1e-3, lcfs, 1, 3, 0.0)),
@@ -23,7 +21,7 @@ fn integration_cache_analytical_eq_flute_mode() {
         Box::new(StaticFluteMode::new(1e-3, lcfs, 2, 3, 0.0)),
         Box::new(StaticFluteMode::new(1e-3, lcfs, 2, 4, 0.0)),
     ]);
-    let machine = MachineBuilder::new(&qfactor, &current, &bfield)
+    let machine = MachineBuilder::new(&qfactor, &LarBfield)
         .with_perturbation(&perturbation)
         .build();
 
@@ -56,8 +54,7 @@ fn integration_cache_nc_eq_nc_flute_mode() {
     use MagneticFlux::*;
     let path = PathBuf::from(TOROIDAL_TEST_NETCDF_PATH);
     let qfactor = NcQfactorBuilder::new(&path, Akima).build().unwrap();
-    let current = NcCurrentBuilder::new(&path, Akima).build().unwrap();
-    let bfield = NcBfieldBuilder::new(&path, Bicubic).build().unwrap();
+    let bfield = NcBfieldBuilder::new(&path, Akima, Bicubic).build().unwrap();
     let perturbation = Perturbation::new(vec![
         Box::new(
             NcFluteModeBuilder::new(&path, Akima, 2, 1)
@@ -72,7 +69,7 @@ fn integration_cache_nc_eq_nc_flute_mode() {
                 .unwrap(),
         ),
     ]);
-    let machine = MachineBuilder::new(&qfactor, &current, &bfield)
+    let machine = MachineBuilder::new(&qfactor, &bfield)
         .with_perturbation(&perturbation)
         .build();
 
