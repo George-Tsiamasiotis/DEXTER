@@ -151,11 +151,9 @@ pub(crate) fn print_2d(view: &ArrayView2<'_, f64>, args: &Args, field: &str) {
     let len = axis_values.len();
     println!("\t{AXIS} On-axis values:",);
     println!(
-        "\t  ({:.3}, {:.3}, {:.3}, ..., {:.3}, {:.3}, {:.3})",
+        "\t  ({:.6}, {:.6}, ..., {:.6}, {:.6})",
         axis_values[0],
         axis_values[1],
-        axis_values[2],
-        axis_values[len - 3],
         axis_values[len - 2],
         axis_values[len - 1],
     );

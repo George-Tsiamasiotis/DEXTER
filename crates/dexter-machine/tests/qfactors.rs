@@ -197,7 +197,7 @@ fn nc_qfactor() {
     let q_array: &[f64] = qfactor.q_values();
 
     let acc = &mut Accelerator::new();
-    let q = 1.1;
+    let q = 1.2;
     let psit = Toroidal(0.01);
     let psip = Poloidal(0.015);
     assert!(qfactor.eval_q(psit, acc).unwrap().is_finite());

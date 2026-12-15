@@ -11,6 +11,7 @@ use dexter_common::{
 };
 
 use crate::objects::{FluxCoordinateArray, FluxCoordinateState};
+use crate::objects::{extrap_2d_array_to_axis, extrap_fluxes_and_arrays_to_axis};
 use crate::{Accelerator, Accelerator2d, Bfield, MachineObject, MachineType};
 use crate::{EvalError, MachineError, NcError};
 use crate::{MagneticFlux, MagneticFlux::*};
@@ -346,32 +347,55 @@ impl NcBfield {
     pub(crate) fn build(builder: NcBfieldBuilder) -> Result<Self, MachineError> {
         use crate::extract;
         use crate::extract::netcdf_fields::{NC_B_NORM, NC_BAXIS, NC_G_NORM, NC_I_NORM, NC_THETA};
+        use FluxCoordinateState::*;
 
         // Make path absolute for display purposes.
         let path = std::path::absolute(builder.path)?;
         let file = extract::open(&path)?;
         let netcdf_version = extract::version(&file)?;
 
-        let psit = FluxCoordinateArray::toroidal(&file);
-        let psip = FluxCoordinateArray::poloidal(&file);
-        let theta_array = extract::array_1d(&file, NC_THETA)?;
-
-        let g_values = extract::array_1d(&file, NC_G_NORM)?.to_vec();
-        let i_values = extract::array_1d(&file, NC_I_NORM)?.to_vec();
-        let b_array = extract::array_2d(&file, NC_B_NORM)?;
         let baxis: f64 = extract::scalar(&file, NC_BAXIS)?;
+        let theta_array = extract::array_1d(&file, NC_THETA)?;
+        let mut psit = FluxCoordinateArray::toroidal(&file);
+        let mut psip = FluxCoordinateArray::poloidal(&file);
+        let mut g_array = extract::array_1d(&file, NC_G_NORM)?;
+        let mut i_array = extract::array_1d(&file, NC_I_NORM)?;
+        let mut b_array = extract::array_2d(&file, NC_B_NORM)?;
+
+        if (psit.state() == NoValues) && (psip.state() == NoValues) {
+            return Err(MachineError::DataError(
+                "netCDF contains no flux coordinate".into(),
+            ));
+        }
+
+        let needs_patch = psit
+            .first()
+            .or_else(|| psip.first())
+            .is_some_and(|first| first != 0.0);
+
+        if needs_patch {
+            extrap_fluxes_and_arrays_to_axis(
+                &mut psit,
+                &mut psip,
+                &mut [&mut g_array, &mut i_array],
+                builder.interp1d_type,
+            )?;
+            b_array = extrap_2d_array_to_axis(&b_array, 1.0)?;
+        }
 
         let theta_values_padded = Self::pad_theta_array(&theta_array, builder.padding)?.to_vec();
         let b_array_padded = Self::pad_b_array(&b_array, builder.padding)?;
         let b_values_fortran_flat_padded = b_array_padded.flatten_with_order(ColumnMajor).to_vec();
 
         // Create interpolators, if possible
-        use FluxCoordinateState::Good;
+        let (Some(g_values), Some(i_values)) = (g_array.as_slice(), i_array.as_slice()) else {
+            unreachable!("array length is checked at extraction")
+        };
         let g_of_psit_interp = match psit.state() {
             Good => Some(make_interp(
                 builder.interp1d_type,
                 psit.uvalues(),
-                &g_values,
+                g_values,
             )?),
             _ => None,
         };
@@ -379,7 +403,7 @@ impl NcBfield {
             Good => Some(make_interp(
                 builder.interp1d_type,
                 psit.uvalues(),
-                &i_values,
+                i_values,
             )?),
             _ => None,
         };
@@ -388,7 +412,7 @@ impl NcBfield {
             Good => Some(make_interp(
                 builder.interp1d_type,
                 psip.uvalues(),
-                &g_values,
+                g_values,
             )?),
             _ => None,
         };
@@ -396,7 +420,7 @@ impl NcBfield {
             Good => Some(make_interp(
                 builder.interp1d_type,
                 psip.uvalues(),
-                &i_values,
+                i_values,
             )?),
             _ => None,
         };
@@ -431,8 +455,8 @@ impl NcBfield {
             psip,
             baxis,
             padding: builder.padding,
-            g_values: g_values.into_boxed_slice(),
-            i_values: i_values.into_boxed_slice(),
+            g_values: g_values.into(),
+            i_values: i_values.into(),
             b_array,
             b_values_fortran_flat_padded: b_values_fortran_flat_padded.into_boxed_slice(),
             g_of_psit_interp,

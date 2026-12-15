@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 
 use crate::debug_assert_non_negative_flux;
-use crate::objects::{FluxCoordinateArray, FluxCoordinateState};
+use crate::objects::{FluxCoordinateArray, FluxCoordinateState, extrap_fluxes_and_arrays_to_axis};
 use crate::{
     ArrayFluteMode, ArrayFluteModeBuilder, EvalError, Interpolation1dType, LarBfield,
     MachineBuilder, MachineError, MachineObject, MachineType, MagneticFlux, MagneticFluxArray,
@@ -156,25 +156,50 @@ impl NcFluteMode {
         let file = extract::open(&path)?;
         let netcdf_version = extract::version(&file)?;
 
-        let (alpha_data, phase_data) = extract::mode_arrays::<f64>(&file, builder.m, builder.n)?;
-        let alpha_values = alpha_data.to_vec().into_boxed_slice();
+        let mut psit = FluxCoordinateArray::toroidal(&file);
+        let mut psip = FluxCoordinateArray::poloidal(&file);
+        let (mut alpha_values, mut phase_values) =
+            extract::mode_arrays::<f64>(&file, builder.m, builder.n)?;
+
+        if (psit.state() == NoValues) && (psip.state() == NoValues) {
+            return Err(MachineError::DataError(
+                "netCDF contains no flux coordinate".into(),
+            ));
+        }
+
+        let needs_patch = psit
+            .first()
+            .or_else(|| psip.first())
+            .is_some_and(|first| first != 0.0);
+
+        if needs_patch {
+            extrap_fluxes_and_arrays_to_axis(
+                &mut psit,
+                &mut psip,
+                &mut [&mut alpha_values, &mut phase_values],
+                builder.interp_type,
+            )?;
+        }
 
         // Phony unused machine, since we set the potential `φ` to `0.0`
         let qfactor = &UnityQfactor::new(MagneticFlux::Toroidal(f64::NAN));
         let phony_machine = MachineBuilder::new(qfactor, &LarBfield).build();
 
         let build_single = |flux: &MagneticFluxArray| {
+            let Some(alpha_values) = alpha_values.as_slice() else {
+                unreachable!("array length is checked at extraction")
+            };
             let mut _builder =
                 ArrayFluteModeBuilder::new(flux, builder.interp_type, builder.m, builder.n, 0.0)
-                    .from_alpha_values(&alpha_values)
+                    .from_alpha_values(alpha_values)
                     .with_constant_phi(0.0)
                     .with_analytical_threshold_index(builder.analytical_threshold_index);
 
             use PhaseMethod::*;
             _builder = match builder.phase_method {
                 Zero => _builder.with_constant_phase(0.0),
-                Average => _builder.with_constant_phase(phase_data.mean().unwrap_or(0.0)),
-                Interpolation => match phase_data.as_slice() {
+                Average => _builder.with_constant_phase(phase_values.mean().unwrap_or(0.0)),
+                Interpolation => match phase_values.as_slice() {
                     Some(values) => _builder.with_phase_values(values),
                     None => _builder.with_constant_phase(0.0),
                 },
@@ -189,17 +214,16 @@ impl NcFluteMode {
         /// implementation should be updated accordingly.
         /// TODO: There might be a better way to do this to avoid cloning.
         use FluxCoordinateState::*;
-        let psit_flux = FluxCoordinateArray::toroidal(&file);
-        let psit_single = match psit_flux.state() {
+
+        let psit_single = match psit.state() {
             Good => Some(build_single(
-                &psit_flux.to_magnetic_flux_array().expect("exist"),
+                &psit.to_magnetic_flux_array().expect("exist"),
             )?),
             _ => None,
         };
-        let psip_flux = FluxCoordinateArray::poloidal(&file);
-        let psip_single = match psip_flux.state() {
+        let psip_single = match psip.state() {
             Good => Some(build_single(
-                &psip_flux.to_magnetic_flux_array().expect("exist"),
+                &psip.to_magnetic_flux_array().expect("exist"),
             )?),
             _ => None,
         };

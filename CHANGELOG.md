@@ -13,6 +13,7 @@
 
 - Add `check_netcdf` binary.
 - Add `OwnedMachine` build methods.
+- Add proper axis extrapolation of netCDF objects.
 - Implement `Into<Box<dyn Trait>>` for machine objects (as From).
 - Add `use_latex` function. Latex is also enabled if the `DEXTER_USE_LATEX` environment variable is set.
 

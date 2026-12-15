@@ -77,7 +77,7 @@ psit_norm = getattr(falcon, PSIT_NORM)
 
 q = getattr(falcon, Q)
 g_norm = getattr(falcon, G_NORM)
-i_norm = getattr(falcon, G_NORM)
+i_norm = getattr(falcon, I_NORM)
 
 b_norm = getattr(falcon, B_NORM)
 rlab = getattr(falcon, RLAB)

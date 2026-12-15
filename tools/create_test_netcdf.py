@@ -90,7 +90,7 @@ match args.coord:
         q = qaxis + (qlast - qaxis) * (psit_norm / flux_last_value_norm) ** 2
         coord_str = "psit_norm"
     case "toroidal":
-        psit_norm = np.linspace(0, flux_last_value_norm, FLUX_SURFACES)
+        psit_norm = np.linspace(1e-7, flux_last_value_norm, FLUX_SURFACES)
         psip_norm = 5 - np.sin(2 * psit_norm)
         q = 1 / np.gradient(psip_norm, psit_norm, edge_order=2)
         coord_str = "psit_norm"

@@ -70,6 +70,12 @@ impl FluxCoordinateArray {
         }
     }
 
+    /// Updates the contained values and `self's` state.
+    pub(crate) fn update_values(&mut self, values: Box<[f64]>) {
+        self.state = FluxCoordinateState::from_values(&values);
+        self.values = Some(values);
+    }
+
     /// Extracts the values and sets the state.
     ///
     /// It is not guaranteed that both fluxes (good or bad) exist in a dataset, so we dont want to
@@ -91,6 +97,14 @@ impl FluxCoordinateArray {
                 state: FluxCoordinateState::NoValues,
                 kind,
             }
+        }
+    }
+
+    /// Returns the length of the contained values (0 if [`FluxCoordinateState::NoValues`]).
+    pub(crate) fn len(&self) -> usize {
+        match self.values {
+            Some(ref values) => values.len(),
+            None => 0,
         }
     }
 
@@ -123,8 +137,15 @@ impl FluxCoordinateArray {
         }
     }
 
+    /// Returns the flux value at the zeroth closed flux surface (index=0).
+    pub(crate) fn first(&self) -> Option<f64> {
+        self.values
+            .as_ref()
+            .and_then(|values| values.first().copied())
+    }
+
     /// Returns the flux value at the last closed flux surface.
-    pub(crate) fn last_value(&self) -> Option<f64> {
+    pub(crate) fn last(&self) -> Option<f64> {
         self.values
             .as_ref()
             .and_then(|values| values.last().copied())
@@ -267,7 +288,11 @@ impl std::fmt::Debug for FluxCoordinateArray {
             Some(values) => format!("{}", values.len()),
             None => String::from("No values"),
         };
-        let last = match self.last_value() {
+        let first = match self.first() {
+            Some(value) => format!("{value:.6e}"),
+            None => String::from("No value"),
+        };
+        let last = match self.last() {
             Some(value) => format!("{value:.6e}"),
             None => String::from("No value"),
         };
@@ -275,6 +300,7 @@ impl std::fmt::Debug for FluxCoordinateArray {
             .field("state", &self.state)
             .field("kind", &self.kind)
             .field("len", &len)
+            .field("first value", &first)
             .field("last value", &last)
             .finish()
     }

@@ -60,6 +60,7 @@ mod style {
     pub(crate) const FILE: &str = "💾";
     pub(crate) const SUCCESS: &str = "👌";
     pub(crate) const LENGTH: &str = "📏";
+    pub(crate) const PATCH: &str = "🩹";
     pub(crate) const SHAPE: &str = "𝄜";
     pub(crate) const AXIS: &str = "✚";
     pub(crate) const FIRST: &str = "➡️ ";
@@ -354,6 +355,18 @@ fn run(args: &Args) -> ExitCode {
             if args.v {
                 println!("{geometry:#?}")
             }
+            println!(
+                "      {} (raxis = {:.6})",
+                blue(&"R axis patch"),
+                geometry.raxis()
+            );
+            print_2d(&geometry.rlab_array(), args, &blue(&"unreachable"));
+            println!(
+                "      {} (zaxis = {:.6})",
+                blue(&"Z axis patch"),
+                geometry.zaxis()
+            );
+            print_2d(&geometry.zlab_array(), args, &blue(&"unreachable"));
             match geometry.r_values() {
                 Some(r_values) => {
                     println!("      Found '{}':", NC_R.cyan());
@@ -426,6 +439,8 @@ fn run(args: &Args) -> ExitCode {
                 emoji(&BUILD),
                 ok(&"Bfield")
             );
+            println!("\t{}", blue(&"B axis patch"));
+            print_2d(&bfield.b_array(), args, &blue(&"Axis"));
             if args.v {
                 println!("{bfield:#?}")
             }
@@ -491,7 +506,12 @@ fn try_extract_flux(file: &netcdf::File, args: &Args, field: &str, exists: &mut 
         Ok(array) => {
             *exists = true;
             println!("{} Found '{}' values:", emoji(&OK), ok(&field));
-            print_1d(&array.view(), args, field)
+            print_1d(&array.view(), args, field);
+            if array[0] == 0.0 {
+                println!("\t{} no axis patch needed", emoji(&PATCH))
+            } else {
+                println!("\t{} {} needs patching", emoji(&PATCH), blue(&"Axis"))
+            }
         }
         Err(err) => eprintln!(
             "{} '{}' field unavailable: ({})",

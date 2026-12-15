@@ -12,6 +12,7 @@ documentation.workspace = true
 description = "Common utilities across the workspace"
 
 [dependencies]
+ndarray.workspace = true
 rsl-interpolation.workspace = true
 
 [lints]

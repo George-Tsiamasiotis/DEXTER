@@ -12,6 +12,7 @@ use std::hint::cold_path;
 use std::path::{Path, PathBuf};
 
 use crate::objects::{FluxCoordinateArray, FluxCoordinateState};
+use crate::objects::{extrap_2d_array_to_axis, extrap_fluxes_and_arrays_to_axis};
 use crate::{EvalError, MachineError};
 use crate::{Geometry, MachineObject, MachineType};
 use crate::{Interpolation1dType, Interpolation2dType};
@@ -319,44 +320,65 @@ impl NcGeometry {
         use crate::extract;
         use crate::extract::netcdf_fields::{NC_BAXIS, NC_RAXIS, NC_RGEO, NC_ZAXIS};
         use crate::extract::netcdf_fields::{NC_R, NC_RLAB, NC_THETA, NC_ZLAB};
+        use FluxCoordinateState::*;
 
         // Make path absolute for display purposes.
         let path = std::path::absolute(builder.path)?;
         let file = extract::open(&path)?;
         let netcdf_version = extract::version(&file)?;
 
-        let theta_values = extract::array_1d(&file, NC_THETA)?.to_vec();
-        let psit = FluxCoordinateArray::toroidal(&file);
-        let psip = FluxCoordinateArray::poloidal(&file);
-
         let baxis: f64 = extract::scalar(&file, NC_BAXIS)?;
         let raxis: f64 = extract::scalar(&file, NC_RAXIS)?;
         let zaxis: f64 = extract::scalar(&file, NC_ZAXIS)?;
         let rgeo: f64 = extract::scalar(&file, NC_RGEO)?;
-        let rlab_values_fortran_flat = extract::array_2d(&file, NC_RLAB)?
-            .flatten_with_order(ColumnMajor)
-            .to_vec();
-        let zlab_values_fortran_flat = extract::array_2d(&file, NC_ZLAB)?
-            .flatten_with_order(ColumnMajor)
-            .to_vec();
+        let theta_values = extract::array_1d(&file, NC_THETA)?.to_vec();
+        let mut psit = FluxCoordinateArray::toroidal(&file);
+        let mut psip = FluxCoordinateArray::poloidal(&file);
+        let mut rlab_array = extract::array_2d(&file, NC_RLAB)?;
+        let mut zlab_array = extract::array_2d(&file, NC_ZLAB)?;
+        let mut r_values = extract::array_1d(&file, NC_R).ok(); // optional
 
-        // Optional fields
-        let r_values = extract::array_1d(&file, NC_R)
-            .ok()
-            .map(|array| array.to_vec());
+        let needs_patch = psit
+            .first()
+            .or_else(|| psip.first())
+            .is_some_and(|first| first != 0.0);
+
+        if (psit.state() == NoValues) && (psip.state() == NoValues) {
+            return Err(MachineError::DataError(
+                "netCDF contains no flux coordinate".into(),
+            ));
+        }
+
+        if needs_patch {
+            let mut arrays = vec![];
+            if let Some(ref mut values) = r_values {
+                arrays.push(values)
+            }
+            extrap_fluxes_and_arrays_to_axis(
+                &mut psit,
+                &mut psip,
+                &mut arrays,
+                builder.interp1d_type,
+            )?;
+            rlab_array = extrap_2d_array_to_axis(&rlab_array, raxis)?;
+            zlab_array = extrap_2d_array_to_axis(&zlab_array, zaxis)?;
+        }
+
+        let rlab_values_fortran_flat = rlab_array.flatten_with_order(ColumnMajor).to_vec();
+        let zlab_values_fortran_flat = zlab_array.flatten_with_order(ColumnMajor).to_vec();
 
         // Create interpolators, if possible
-        use FluxCoordinateState::Good;
+        let r_values: Option<&[f64]> = r_values.as_ref().and_then(|values| values.as_slice());
         let r_of_psit_interp = match psit.state() {
             Good => match r_values.as_ref() {
-                Some(r_values) => make_interp(builder.interp1d_type, psit.uvalues(), r_values).ok(),
+                Some(values) => make_interp(builder.interp1d_type, psit.uvalues(), values).ok(),
                 None => None,
             },
             _ => None,
         };
         let r_of_psip_interp = match psip.state() {
             Good => match r_values.as_ref() {
-                Some(r_values) => make_interp(builder.interp1d_type, psip.uvalues(), r_values).ok(),
+                Some(values) => make_interp(builder.interp1d_type, psip.uvalues(), values).ok(),
                 None => None,
             },
             _ => None,
@@ -365,16 +387,16 @@ impl NcGeometry {
         // Neither the fluxes or `r` is guaranteed to exist.
         // If `r` exists, then it is guaranteed it's in increasing order.
         let psit_of_r_interp = match psit.state() {
-            FluxCoordinateState::NoValues => None,
+            NoValues => None,
             _ => match r_values.as_ref() {
-                Some(r_values) => make_interp(builder.interp1d_type, r_values, psit.uvalues()).ok(),
+                Some(values) => make_interp(builder.interp1d_type, values, psit.uvalues()).ok(),
                 None => None,
             },
         };
         let psip_of_r_interp = match psip.state() {
-            FluxCoordinateState::NoValues => None,
+            NoValues => None,
             _ => match r_values.as_ref() {
-                Some(r_values) => make_interp(builder.interp1d_type, r_values, psip.uvalues()).ok(),
+                Some(values) => make_interp(builder.interp1d_type, values, psip.uvalues()).ok(),
                 None => None,
             },
         };
@@ -433,7 +455,7 @@ impl NcGeometry {
             raxis,
             zaxis,
             rgeo,
-            r_values: r_values.map(Vec::into_boxed_slice),
+            r_values: r_values.map(Box::from),
             r_of_psit_interp,
             r_of_psip_interp,
             psit_of_r_interp,
@@ -646,13 +668,13 @@ impl NcGeometry {
     /// Returns the last closed toroidal flux surface.
     #[must_use]
     pub fn psit_last(&self) -> Option<MagneticFlux> {
-        self.psit.last_value().map(Toroidal)
+        self.psit.last().map(Toroidal)
     }
 
     /// Returns the last closed poloidal flux surface.
     #[must_use]
     pub fn psip_last(&self) -> Option<MagneticFlux> {
-        self.psip.last_value().map(Poloidal)
+        self.psip.last().map(Poloidal)
     }
 
     /// Returns a reference to the `θ` values.

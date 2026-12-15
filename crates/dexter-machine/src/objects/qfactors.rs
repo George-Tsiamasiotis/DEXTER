@@ -11,6 +11,7 @@ use rsl_interpolation::Accelerator;
 use std::path::{Path, PathBuf};
 
 use crate::Interpolation1dType;
+use crate::objects::extrap_fluxes_and_arrays_to_axis;
 use crate::objects::flux_coordinate_array::{FluxCoordinateArray, FluxCoordinateState};
 use crate::{EvalError, MachineError};
 use crate::{MachineObject, MachineType, Qfactor};
@@ -638,7 +639,7 @@ impl Qfactor for ArrayQfactor {
     fn psit_last(&self) -> MagneticFlux {
         Toroidal(
             self.psit
-                .last_value()
+                .last()
                 .expect("'psit' values have been calculated at this point"),
         )
     }
@@ -646,7 +647,7 @@ impl Qfactor for ArrayQfactor {
     fn psip_last(&self) -> MagneticFlux {
         Poloidal(
             self.psip
-                .last_value()
+                .last()
                 .expect("'psip' values have been calculated at this point"),
         )
     }
@@ -974,14 +975,29 @@ impl NcQfactor {
         let file = extract::open(&path)?;
         let netcdf_version = extract::version(&file)?;
 
-        let psit = FluxCoordinateArray::toroidal(&file);
-        let psip = FluxCoordinateArray::poloidal(&file);
+        let mut psit = FluxCoordinateArray::toroidal(&file);
+        let mut psip = FluxCoordinateArray::poloidal(&file);
+        let mut q_array = extract::array_1d(&file, NC_Q)?;
+
         if (psit.state() == NoValues) && (psip.state() == NoValues) {
             return Err(MachineError::DataError(
                 "netCDF contains no flux coordinate".into(),
             ));
         }
-        let q_values = extract::array_1d(&file, NC_Q)?.to_vec();
+
+        let needs_patch = psit
+            .first()
+            .or_else(|| psip.first())
+            .is_some_and(|value| value != 0.0);
+
+        if needs_patch {
+            extrap_fluxes_and_arrays_to_axis(
+                &mut psit,
+                &mut psip,
+                &mut [&mut q_array],
+                builder.interp_type,
+            )?;
+        }
 
         // Prefer `psit`
         let defining_flux = if psit.state() == Good {
@@ -991,14 +1007,17 @@ impl NcQfactor {
         };
 
         // Compute missing flux if needed
+        let Some(q_values) = q_array.as_slice() else {
+            unreachable!("array length is checked at extraction")
+        };
         let array_qfactor = if psit.state() == Good && psip.state() == NoValues {
             let flux_values = Array1::from(psit.uvalues().to_owned());
             let flux_array = MagneticFluxArray::Toroidal(flux_values);
-            ArrayQfactor::build(&flux_array, &q_values, builder.interp_type)?
+            ArrayQfactor::build(&flux_array, q_values, builder.interp_type)?
         } else if psit.state() == NoValues && psip.state() == Good {
             let flux_values = Array1::from(psip.uvalues().to_owned());
             let flux_array = MagneticFluxArray::Poloidal(flux_values);
-            ArrayQfactor::build(&flux_array, &q_values, builder.interp_type)?
+            ArrayQfactor::build(&flux_array, q_values, builder.interp_type)?
         } else {
             ArrayQfactor::from_existing_flux_coordinate_arrays(
                 psit,
