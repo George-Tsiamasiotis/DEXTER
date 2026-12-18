@@ -38,7 +38,7 @@ pub struct GCHamiltonian;
 
 /// Evaluations over scalar values.
 impl GCHamiltonian {
-    /// Evaluates the Hamiltonian in a `(θ, ψ; Pζ, μ)` point.
+    /// Evaluates the **unperturbed** Hamiltonian in a `(θ, ψ; Pζ, μ)` point.
     ///
     /// # Note
     ///
@@ -127,7 +127,8 @@ impl GCHamiltonian {
 
     /// Evaluates `dot(θ)` in a `(θ, ψ; Pζ, μ)` point.
     ///
-    /// `dot(θ)` is calculated from the canonical equation of motion `dot(θ) = 𝜕H/𝜕P𝜃`.
+    /// `dot(θ)` is calculated from the canonical equation of motion `dot(θ) = 𝜕H/𝜕P𝜃`, where `H` the
+    /// **unperturbed** Hamiltonian.
     ///
     /// # Errors
     ///
@@ -176,14 +177,12 @@ impl GCHamiltonian {
         let theta = theta.rem_euclid(TAU);
 
         let q = machine.qfactor().eval_q(flux, acc.xacc())?;
-        let g = machine.bfield().eval_g(flux, acc.xacc())?;
-        let i = machine.bfield().eval_i(flux, acc.xacc())?;
         let b = machine.bfield().eval_b(flux, theta, acc)?;
-
-        let mut dg = machine.bfield().eval_g_deriv(flux, acc.xacc())?;
-        let mut di = machine.bfield().eval_i_deriv(flux, acc.xacc())?;
         let mut db = machine.bfield().eval_deriv_flux(flux, theta, acc)?;
         let mut dphi = machine.efield().eval_phi_deriv(flux)?;
+
+        let (g, mut dg) = machine.bfield().eval_g_packed(flux, acc.xacc())?;
+        let (i, mut di) = machine.bfield().eval_i_packed(flux, acc.xacc())?;
 
         if flux.kind() == Toroidal {
             dg *= q;
@@ -193,7 +192,7 @@ impl GCHamiltonian {
         };
 
         let psip = match flux.kind() {
-            Toroidal => flux.to_other(machine.qfactor())?,
+            Toroidal => machine.qfactor().eval_other(flux, acc.xacc())?,
             Poloidal => flux,
         };
 

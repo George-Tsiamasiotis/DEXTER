@@ -66,7 +66,7 @@ zaxis = 0
 rgeo = raxis
 a = 0.5  # "small radius"
 
-flux_last_value_norm = 0.5  # can be either ψ_last or ψp_last
+flux_last_value_norm = 0.4  # can be either ψ_last or ψp_last
 
 ##################################
 # Coordinates, Fluxes and q-factor
@@ -108,8 +108,8 @@ r_norm = np.linspace(0, a, FLUX_SURFACES) / raxis
 
 
 # Currents
-g_norm = np.ones(FLUX_SURFACES)
-i_norm = np.zeros(FLUX_SURFACES)
+g_norm = np.cos(np.linspace(0, flux_last_value_norm, FLUX_SURFACES))
+i_norm = 0.1 * np.sin(4 * np.linspace(0, flux_last_value_norm, FLUX_SURFACES))
 
 # LAR Bfield
 r_norm_grid, theta_grid = np.meshgrid(r_norm, theta, indexing="ij")

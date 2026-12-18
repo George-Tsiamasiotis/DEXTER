@@ -21,7 +21,7 @@ parabola = "0.1.2"
 rayon = "1.12.0"
 statrs = "0.19.1"
 colored = "3.1.1"
-rsl-interpolation = { git = "https://github.com/George-Tsiamasiotis/rsl-interpolation", branch = "dev", features = ["openblas-system"] }
+rsl-interpolation = { git = "https://github.com/George-Tsiamasiotis/rsl-interpolation", tag = "v0.1.22-pre.1", features = ["openblas-system"] }
 
 dexter = { path = "crates/dexter" }
 dexter-common = { path = "crates/dexter-common" }
@@ -32,7 +32,7 @@ dexter-simulate = { path = "crates/dexter-simulate" }
 [workspace.package]
 authors = ["George Tsiamasiotis"]
 edition = "2024"
-version = "0.2.9-pre.3"
+version = "0.2.9-pre.4"
 rust-version = "1.100.0"
 license = "GPL-3.0-only"
 repository = "https://github.com/George-Tsiamasiotis/DEXTER"

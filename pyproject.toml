@@ -1,6 +1,6 @@
 [project]
 name = "dexter"
-version = "0.2.9-pre.3"
+version = "0.2.9-pre.4"
 description = "Calculations and simulations in analytical and reconstructed configurations of toroidal fusion devices."
 readme = "README.md"
 authors = [
@@ -45,7 +45,7 @@ test = [
 ]
 docs = [
     "mkdocstrings-python>=2.0.9",
-    "zensical==0.1.5",
+    "zensical==0.1.7",
 ]
 
 [tool.pytest.ini_options]

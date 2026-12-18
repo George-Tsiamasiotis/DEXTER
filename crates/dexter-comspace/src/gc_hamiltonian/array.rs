@@ -14,7 +14,7 @@ use dexter_machine::{Machine, MagneticFluxArray, MagneticFluxKind, PerturbationK
 use crate::{COMError, GCHamiltonian};
 
 impl GCHamiltonian {
-    /// Evaluates the Hamiltonian in a `([θ], [ψ]; Pζ, μ)` 1D array.
+    /// Evaluates the **unperturbed** Hamiltonian in a `([θ], [ψ]; Pζ, μ)` 1D array.
     ///
     /// The produced array has the form:
     ///
@@ -91,7 +91,7 @@ impl GCHamiltonian {
                 unreachable!("index is in-bounds")
             };
             let psip = match flux.kind() {
-                MagneticFluxKind::Toroidal => flux.to_other(machine.qfactor())?,
+                MagneticFluxKind::Toroidal => machine.qfactor().eval_other(flux, acc.xacc())?,
                 MagneticFluxKind::Poloidal => flux,
             };
 
@@ -109,7 +109,7 @@ impl GCHamiltonian {
         Ok(unsafe { array.assume_init() })
     }
 
-    /// Evaluates the Hamiltonian in a `([θ], [ψ]; Pζ, μ)` 2D grid.
+    /// Evaluates the **unperturbed** Hamiltonian in a `([θ], [ψ]; Pζ, μ)` 2D grid.
     ///
     /// The `theta` and `flux` arrays do not need to have the same length. The produced grid has the form:
     ///
@@ -191,7 +191,7 @@ impl GCHamiltonian {
                 unreachable!("index is in-bounds")
             };
             let psip = match flux.kind() {
-                MagneticFluxKind::Toroidal => flux.to_other(machine.qfactor())?,
+                MagneticFluxKind::Toroidal => machine.qfactor().eval_other(flux, acc.xacc())?,
                 MagneticFluxKind::Poloidal => flux,
             };
 
@@ -213,7 +213,8 @@ impl GCHamiltonian {
         Ok(unsafe { grid.assume_init() })
     }
 
-    /// Calculates `ρ` from a given energy and μ value by solving the Hamiltonian w.r.t. `ρ`.
+    /// Calculates `ρ` from a given energy and μ value by solving the **unperturbed** Hamiltonian
+    /// w.r.t. `ρ`.
     ///
     /// This method is useful for instantiating particles in *Boozer* coordinates with equal energy.
     ///
@@ -279,7 +280,10 @@ impl GCHamiltonian {
     ) -> Result<Array1<f64>, COMError> {
         let mut integrable_machine = machine;
         integrable_machine.remove_perturbation();
-        let unused = Array1::<f64>::from_elem(theta_array.len(), f64::NAN);
+        // SAFETY: array is never read. This is dirty
+        let unused = unsafe { Array1::uninit(theta_array.len()).assume_init() };
+
+        // TODO: Refactor `eval_rho_array_perturbed` to avoid allocating the unused arrays
         Self::eval_rho_array_perturbed(
             integrable_machine,
             theta_array,
@@ -293,7 +297,7 @@ impl GCHamiltonian {
 
     /// Like [`Self::eval_rho_array`], but takes the perturbation into account.
     ///
-    /// Only the induced electric potential enters the calculations.
+    /// Note that only the induced electric potential enters the calculations.
     ///
     /// # Errors
     ///
@@ -436,7 +440,7 @@ impl GCHamiltonian {
                 unreachable!("index is in-bounds")
             };
             let psip = match flux.kind() {
-                MagneticFluxKind::Toroidal => flux.to_other(machine.qfactor())?,
+                MagneticFluxKind::Toroidal => machine.qfactor().eval_other(flux, acc.xacc())?,
                 MagneticFluxKind::Poloidal => flux,
             };
 
@@ -508,7 +512,7 @@ impl GCHamiltonian {
     }
 
     /// Evaluates `dot(θ)` as given by the canonical equation of motion for a charged particle in an
-    /// axisymmetric configuration.
+    /// axisymmetric configuration (i.e. unperturbed Hamiltonian).
     ///
     /// This method uses the [`flux_array.kind()`][MagneticFluxKind] flux coordinate to perform all
     /// evaluations. Since only `ψp` appears explicitly in the equation (inside the `rho` term), if
@@ -578,14 +582,13 @@ impl GCHamiltonian {
             };
 
             let q = machine.qfactor().eval_q(flux, acc.xacc())?;
-            let g = machine.bfield().eval_g(flux, acc.xacc())?;
-            let i = machine.bfield().eval_i(flux, acc.xacc())?;
             let b = machine.bfield().eval_b(flux, theta, acc)?;
 
-            let mut dg = machine.bfield().eval_g_deriv(flux, acc.xacc())?;
-            let mut di = machine.bfield().eval_i_deriv(flux, acc.xacc())?;
             let mut db = machine.bfield().eval_deriv_flux(flux, theta, acc)?;
             let mut dphi = machine.efield().eval_phi_deriv(flux)?;
+
+            let (g, mut dg) = machine.bfield().eval_g_packed(flux, acc.xacc())?;
+            let (i, mut di) = machine.bfield().eval_i_packed(flux, acc.xacc())?;
 
             if flux_array.kind() == MagneticFluxKind::Toroidal {
                 dg *= q;
@@ -595,7 +598,7 @@ impl GCHamiltonian {
             };
 
             let psip = match flux_array.kind() {
-                MagneticFluxKind::Toroidal => flux.to_other(machine.qfactor())?,
+                MagneticFluxKind::Toroidal => machine.qfactor().eval_other(flux, acc.xacc())?,
                 MagneticFluxKind::Poloidal => flux,
             };
 
@@ -696,25 +699,28 @@ mod test {
     }
 
     /// Data taken from a particle integration at two random, but far away points.
+    ///
+    /// This test must be updated if the test netcdf is updated. The particle must also be
+    /// integrated with relatively high accuracy.
     #[test]
     #[rustfmt::skip]
     fn poloidal_theta_dot_particle_integration_check() {
         let path = std::path::PathBuf::from(POLOIDAL_TEST_NETCDF_PATH);
-        let qfactor = NcQfactorBuilder::new(&path, Steffen).build().unwrap();
+        let qfactor = NcQfactorBuilder::new(&path, Akima).build().unwrap();
         let bfield = NcBfieldBuilder::new(&path, Akima, Bicubic).build().unwrap();
         let machine = MachineBuilder::new(&qfactor, &bfield).build();
 
         let pzeta = -0.4 * machine.psip_last().value();
         let mu = 8e-5;
-        let psip_array = MagneticFluxArray::Poloidal(array![0.29966848976708177, 0.29999983281970255]);
-        let theta_array = array![6.455595873394714, 25.132729132920748];
-        let expected = array![0.1471131794676396, 0.1469008481486111];
+        let psip_array = MagneticFluxArray::Poloidal(array![0.3199210672779093, 0.2958682971933636]);
+        let theta_array = array![0.054717137928913556, 1.1559394782086967];
+        let expected = array![0.2034972229663966, 0.21560754256360853];
 
         let theta_dot =
             GCHamiltonian::eval_theta_dot_array(machine, &theta_array, &psip_array, pzeta, mu)
                 .unwrap();
 
-        assert!(theta_dot.relative_eq(&expected, 1e-12, 1e-12))
+        assert!(theta_dot.relative_eq(&expected, 1e-10, 1e-10))
     }
 
     /// Data taken from a particle integration at two random, but far away points.

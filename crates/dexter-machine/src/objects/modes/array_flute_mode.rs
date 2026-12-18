@@ -480,10 +480,7 @@ impl ArrayFluteMode {
             .copied()
             .ok_or(MachineError::InvalidFluteModeAnalyticalThresholdIndex)?;
 
-        let Ok(switch_alpha) = interp.eval(xa, ya, flux_value, acc) else {
-            unreachable!("in-bounds if interpolator exists")
-        };
-        let Ok(switch_dalpha) = interp.eval_deriv(xa, ya, flux_value, acc) else {
+        let Ok((switch_alpha, switch_dalpha)) = interp.eval_packed(xa, ya, flux_value, acc) else {
             unreachable!("in-bounds if interpolator exists")
         };
 
@@ -513,10 +510,7 @@ impl ArrayFluteMode {
             .copied()
             .ok_or(MachineError::InvalidFluteModeAnalyticalThresholdIndex)?;
 
-        let Ok(switch_phi) = interp.eval(xa, ya, flux_value, acc) else {
-            unreachable!("in-bounds if interpolator exists")
-        };
-        let Ok(switch_dphi) = interp.eval_deriv(xa, ya, flux_value, acc) else {
+        let Ok((switch_phi, switch_dphi)) = interp.eval_packed(xa, ya, flux_value, acc) else {
             unreachable!("in-bounds if interpolator exists")
         };
 
@@ -601,10 +595,7 @@ impl Mode for ArrayFluteMode {
                     (beta * root + gamma, beta / (2.0 * root))
                 } else {
                     let interp = self.alpha_interp.as_ref().expect("unreachable");
-                    (
-                        interp.eval(xa, ya, flux, acc)?,
-                        interp.eval_deriv(xa, ya, flux, acc)?,
-                    )
+                    interp.eval_packed(xa, ya, flux, acc)?
                 }
             }
             _ => unreachable!(),
@@ -623,10 +614,7 @@ impl Mode for ArrayFluteMode {
                     (beta * root + gamma, beta / (2.0 * root))
                 } else {
                     let interp = self.phi_interp.as_ref().expect("unreachable");
-                    (
-                        interp.eval(xa, ya, flux, acc)?,
-                        interp.eval_deriv(xa, ya, flux, acc)?,
-                    )
+                    interp.eval_packed(xa, ya, flux, acc)?
                 }
             }
             _ => unreachable!(),
@@ -636,10 +624,7 @@ impl Mode for ArrayFluteMode {
             Constant(value) => (value, 0.0),
             Values(ref ya) => {
                 let interp = self.phase_interp.as_ref().expect("unreachable");
-                (
-                    interp.eval(xa, ya, flux, acc)?,
-                    interp.eval_deriv(xa, ya, flux, acc)?,
-                )
+                interp.eval_packed(xa, ya, flux, acc)?
             }
             _ => unreachable!(),
         };

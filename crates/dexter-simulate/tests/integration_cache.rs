@@ -96,13 +96,14 @@ fn integration_cache_nc_eq_nc_flute_mode() {
     // after the first GCState evaluation we have:
     //  2 modes
     //     6 evaluations in rkf45
-    //          `other_flux (x2)`, `q`, `g`, `i`, `dg`, `di`, `b`, `db_dflux`, `db_dtheta`-> 0 misses 9 hits
+    //          `other_flux (x3)`, `q`, (`g`, `i`), (`dg`, `di`), `b`, `db_dflux`, `db_dtheta`-> 0 misses 8 hits
     //
-    // (`other_flux` results in 2 cache hits due to the index lookup and the `eval_integ` call)
+    // (`other_flux` results in 2 cache hits: 1 due to the explicit `acc.find()` call and 1 from the
+    // `a` and `b` lookups in `eval_integ`
     //
     // Also remove 1 hit and add 1 miss to account for the very first step.
     assert_eq!(particle.flux_cache_misses(), 1);
-    assert_eq!(particle.flux_cache_hits(), 2 * steps * 6 * 10 - 1);
+    assert_eq!(particle.flux_cache_hits(), 2 * 6 * steps * 9 - 1);
 
     // `θ` Accelerator
     //      2 modes

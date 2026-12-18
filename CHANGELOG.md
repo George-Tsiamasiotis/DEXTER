@@ -16,6 +16,9 @@
 - Add proper axis extrapolation of netCDF objects.
 - Implement `Into<Box<dyn Trait>>` for machine objects (as From).
 - Add `use_latex` function. Latex is also enabled if the `DEXTER_USE_LATEX` environment variable is set.
+- Add `Qfactor::{eval_q_packed, eval_iota_packed}` optimized methods.
+- Add `Bfield::{eval_g_packed, eval_i_packed, eval_g_packed2, eval_i_packed2}` optimized methods.
+- Add `Bfield::{eval_packed, eval_packed2}` optimized methods.
 
 ### Removed
 

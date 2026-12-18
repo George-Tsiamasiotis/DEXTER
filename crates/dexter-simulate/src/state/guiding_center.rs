@@ -217,7 +217,7 @@ impl GCState {
 
         // Then the intermediate quantities that only depend on the interpolated quantities
         self.calculate_canonical_momenta();
-        self.calculate_delta_terms();
+        // self.calculate_delta_terms();
         self.calculate_capitals();
         self.calculate_mu_par();
         self.calculate_braces();
@@ -330,13 +330,10 @@ impl GCState {
     ) -> Result<(), SimulationError> {
         let bfield = machine.bfield();
         let flux = *self.flux();
-        self.g = bfield.eval_g(flux, caches.flux_acc())?;
-        self.i = bfield.eval_i(flux, caches.flux_acc())?;
-        self.dg_dflux = bfield.eval_g_deriv(flux, caches.flux_acc())?;
-        self.di_dflux = bfield.eval_i_deriv(flux, caches.flux_acc())?;
-        self.b = bfield.eval_b(flux, self.mod_theta, caches.acc())?;
-        self.db_dflux = bfield.eval_deriv_flux(flux, self.mod_theta, caches.acc())?;
-        self.db_dtheta = bfield.eval_deriv_theta(flux, self.mod_theta, caches.acc())?;
+        (self.g, self.dg_dflux) = bfield.eval_g_packed(flux, caches.flux_acc())?;
+        (self.i, self.di_dflux) = bfield.eval_i_packed(flux, caches.flux_acc())?;
+        (self.b, self.db_dflux, self.db_dtheta) =
+            bfield.eval_packed(flux, self.mod_theta, caches.acc())?;
         self.db_dzeta = 0.0; // Axisymmetric configuration for now
         Ok(())
     }
@@ -423,11 +420,11 @@ impl GCState {
         self.pzeta = rhoc * self.g - psip;
     }
 
-    fn calculate_delta_terms(&mut self) {
-        self.delta = 0.0;
-        self.ddelta_dtheta = 0.0;
-        self.ddelta_dzeta = 0.0;
-    }
+    // fn calculate_delta_terms(&mut self) {
+    //     self.delta = 0.0;
+    //     self.ddelta_dtheta = 0.0;
+    //     self.ddelta_dzeta = 0.0;
+    // }
 
     /// Calculates the matrix coefficients denoted with capital letters that appear in the
     /// perturbed equations of motion.
@@ -598,9 +595,9 @@ impl Default for GCState {
             dphi_dzeta: f64::NAN,
             dphi_dt: f64::NAN,
             pt: PerturbationTerms::default(),
-            delta: f64::NAN,
-            ddelta_dtheta: f64::NAN,
-            ddelta_dzeta: f64::NAN,
+            delta: 0.0,
+            ddelta_dtheta: 0.0,
+            ddelta_dzeta: 0.0,
             dterm: f64::NAN,
             kterm: f64::NAN,
             cterm: f64::NAN,

@@ -444,7 +444,7 @@ dependencies = [
 
 [[package]]
 name = "dexter"
-version = "0.2.9-pre.3"
+version = "0.2.9-pre.4"
 dependencies = [
  "dexter-comspace",
  "dexter-machine",
@@ -453,7 +453,7 @@ dependencies = [
 
 [[package]]
 name = "dexter-common"
-version = "0.2.9-pre.3"
+version = "0.2.9-pre.4"
 dependencies = [
  "ndarray",
  "rsl-interpolation",
@@ -461,7 +461,7 @@ dependencies = [
 
 [[package]]
 name = "dexter-comspace"
-version = "0.2.9-pre.3"
+version = "0.2.9-pre.4"
 dependencies = [
  "approx",
  "contour",
@@ -478,7 +478,7 @@ dependencies = [
 
 [[package]]
 name = "dexter-machine"
-version = "0.2.9-pre.3"
+version = "0.2.9-pre.4"
 dependencies = [
  "approx",
  "clap",
@@ -496,7 +496,7 @@ dependencies = [
 
 [[package]]
 name = "dexter-simulate"
-version = "0.2.9-pre.3"
+version = "0.2.9-pre.4"
 dependencies = [
  "approx",
  "colored",
@@ -1294,7 +1294,7 @@ dependencies = [
 
 [[package]]
 name = "py-dexter"
-version = "0.2.9-pre.3"
+version = "0.2.9-pre.4"
 dependencies = [
  "dexter",
  "ndarray",
@@ -1520,8 +1520,8 @@ checksum = "082f11ffa03bbef6c2c6ea6bea1acafaade2fd9050ae0234ab44a2153742b058"
 
 [[package]]
 name = "rsl-interpolation"
-version = "0.1.21-pre.4"
-source = "git+https://github.com/George-Tsiamasiotis/rsl-interpolation?branch=dev#7a6941b4f3558dba46f3c3c484e44311ce6e5af1"
+version = "0.1.22-pre.1"
+source = "git+https://github.com/George-Tsiamasiotis/rsl-interpolation?tag=v0.1.22-pre.1#91bcf8e61a72d4eba3d047f266efb469c9118972"
 dependencies = [
  "ndarray",
  "ndarray-linalg",

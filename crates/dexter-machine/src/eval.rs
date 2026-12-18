@@ -267,6 +267,22 @@ pub trait Qfactor: MachineObject + Debug + Send + Sync {
     /// ```
     fn eval_q_deriv(&self, flux: MagneticFlux, acc: &mut Accelerator) -> Result<f64, EvalError>;
 
+    /// Optimized version of [`Qfactor::eval_q`] and [`Qfactor::eval_q_deriv`].
+    ///
+    /// For analytical objects, calculating both quantities on the same function *may* enable some
+    /// compiler optimizations.
+    ///
+    /// For numerical objects, see [`rsl_interpolation::Interpolation::eval_packed`].
+    ///
+    /// # Errors
+    ///
+    /// Returns an [`EvalError`] if the evaluation fails for any reason.
+    fn eval_q_packed(
+        &self,
+        flux: MagneticFlux,
+        acc: &mut Accelerator,
+    ) -> Result<(f64, f64), EvalError>;
+
     /// Converts a [`MagneticFlux`] to one of the other variant.
     ///
     /// # Errors
@@ -445,6 +461,8 @@ pub trait Qfactor: MachineObject + Debug + Send + Sync {
 
     /// Calculates the rotational number `ι(ψ) = 1/q(ψ)`.
     ///
+    /// This method returns the reciprocal of [`Qfactor::eval_q`].
+    ///
     /// # Errors
     ///
     /// Returns an [`EvalError`] if the evaluation fails for any reason.
@@ -473,6 +491,9 @@ pub trait Qfactor: MachineObject + Debug + Send + Sync {
 
     /// Calculates the rotational number's derivative `dι(ψ)/dψ = -q'/q²`.
     ///
+    /// This method uses [`Qfactor::eval_q_packed`] to obtain the `q` and `q_deriv` values
+    /// immediately.
+    ///
     /// # Errors
     ///
     /// Returns an [`EvalError`] if the evaluation fails for any reason.
@@ -496,7 +517,28 @@ pub trait Qfactor: MachineObject + Debug + Send + Sync {
     /// # Ok::<_, MachineError>(())
     /// ```
     fn eval_iota_deriv(&self, flux: MagneticFlux, acc: &mut Accelerator) -> Result<f64, EvalError> {
-        Ok(-self.eval_q_deriv(flux, acc)? / self.eval_q(flux, acc)?.powi(2))
+        let (q, q_deriv) = self.eval_q_packed(flux, acc)?;
+        Ok(-q_deriv / q.powi(2))
+    }
+
+    /// Optimized version of [`Qfactor::eval_iota`] and [`Qfactor::eval_iota_deriv`].
+    ///
+    /// This method uses [`Qfactor::eval_q_packed`] to obtain the `q` and `q_deriv` values
+    /// immediately.
+    ///
+    /// # Errors
+    ///
+    /// Returns an [`EvalError`] if the evaluation fails for any reason.
+    fn eval_iota_packed(
+        &self,
+        flux: MagneticFlux,
+        acc: &mut Accelerator,
+    ) -> Result<(f64, f64), EvalError> {
+        let (q, q_deriv) = self.eval_q_packed(flux, acc)?;
+        let iota = q.recip();
+        let iota_deriv = -q_deriv / q.powi(2);
+
+        Ok((iota, iota_deriv))
     }
 }
 
@@ -652,6 +694,70 @@ pub trait Bfield: MachineObject + Debug + Send + Sync {
     /// ```
     fn eval_i_deriv2(&self, flux: MagneticFlux, acc: &mut Accelerator) -> Result<f64, EvalError>;
 
+    /// Optimized version of [`Bfield::eval_g`] and [`Bfield::eval_g_deriv`].
+    ///
+    /// For analytical objects, calculating both quantities on the same function *may* enable some
+    /// compiler optimizations.
+    ///
+    /// For numerical objects, see [`rsl_interpolation::Interpolation::eval_packed`].
+    ///
+    /// # Errors
+    ///
+    /// Returns an [`EvalError`] if the evaluation fails for any reason.
+    fn eval_g_packed(
+        &self,
+        flux: MagneticFlux,
+        acc: &mut Accelerator,
+    ) -> Result<(f64, f64), EvalError>;
+
+    /// Optimized version of [`Bfield::eval_i`] and [`Bfield::eval_i_deriv`].
+    ///
+    /// For analytical objects, calculating both quantities on the same function *may* enable some
+    /// compiler optimizations.
+    ///
+    /// For numerical objects, see [`rsl_interpolation::Interpolation::eval_packed`].
+    ///
+    /// # Errors
+    ///
+    /// Returns an [`EvalError`] if the evaluation fails for any reason.
+    fn eval_i_packed(
+        &self,
+        flux: MagneticFlux,
+        acc: &mut Accelerator,
+    ) -> Result<(f64, f64), EvalError>;
+
+    /// Optimized version of [`Bfield::eval_g`], [`Bfield::eval_g_deriv`] and [`Bfield::eval_g_deriv2`].
+    ///
+    /// For analytical objects, calculating both quantities on the same function *may* enable some
+    /// compiler optimizations.
+    ///
+    /// For numerical objects, see [`rsl_interpolation::Interpolation::eval_packed2`].
+    ///
+    /// # Errors
+    ///
+    /// Returns an [`EvalError`] if the evaluation fails for any reason.
+    fn eval_g_packed2(
+        &self,
+        flux: MagneticFlux,
+        acc: &mut Accelerator,
+    ) -> Result<(f64, f64, f64), EvalError>;
+
+    /// Optimized version of [`Bfield::eval_i`], [`Bfield::eval_i_deriv`] and [`Bfield::eval_i_deriv2`].
+    ///
+    /// For analytical objects, calculating both quantities on the same function *may* enable some
+    /// compiler optimizations.
+    ///
+    /// For numerical objects, see [`rsl_interpolation::Interpolation::eval_packed2`].
+    ///
+    /// # Errors
+    ///
+    /// Returns an [`EvalError`] if the evaluation fails for any reason.
+    fn eval_i_packed2(
+        &self,
+        flux: MagneticFlux,
+        acc: &mut Accelerator,
+    ) -> Result<(f64, f64, f64), EvalError>;
+
     /// Calculates `B(ψ, θ)`.
     ///
     /// # Errors
@@ -748,6 +854,23 @@ pub trait Bfield: MachineObject + Debug + Send + Sync {
         acc: &mut Accelerator2d,
     ) -> Result<f64, EvalError>;
 
+    /// Optimized version of [`Bfield::eval_b`], [`Bfield::eval_deriv_flux`] and [`Bfield::eval_deriv_theta`].
+    ///
+    /// For analytical objects, calculating both quantities on the same function *may* enable some
+    /// compiler optimizations.
+    ///
+    /// For numerical objects, see [`rsl_interpolation::Interpolation::eval_packed`].
+    ///
+    /// # Errors
+    ///
+    /// Returns an [`EvalError`] if the evaluation fails for any reason.
+    fn eval_packed(
+        &self,
+        flux: MagneticFlux,
+        theta: f64,
+        acc: &mut Accelerator2d,
+    ) -> Result<(f64, f64, f64), EvalError>;
+
     /// Calculates `d²B(ψ, θ)/dψ²`.
     ///
     /// # Errors
@@ -843,6 +966,27 @@ pub trait Bfield: MachineObject + Debug + Send + Sync {
         theta: f64,
         acc: &mut Accelerator2d,
     ) -> Result<f64, EvalError>;
+
+    /// Optimized version of:
+    /// + [`Bfield::eval_b`]
+    /// + [`Bfield::eval_deriv_flux`]
+    /// + [`Bfield::eval_deriv_theta`]
+    /// + [`Bfield::eval_deriv_flux2`]
+    /// + [`Bfield::eval_deriv_theta2`]
+    /// + [`Bfield::eval_deriv_mixed`]
+    ///
+    /// For analytical objects, calculating both quantities on the same function *may* enable some
+    /// compiler optimizations.
+    ///
+    /// # Errors
+    ///
+    /// Returns an [`EvalError`] if the evaluation fails for any reason.
+    fn eval_packed2(
+        &self,
+        flux: MagneticFlux,
+        theta: f64,
+        acc: &mut Accelerator2d,
+    ) -> Result<(f64, f64, f64, f64, f64, f64), EvalError>;
 }
 
 /// Electric field related quantities computation.

@@ -2,7 +2,7 @@
 
 #![expect(clippy::unwrap_used, reason = "not important")]
 
-use dexter_common::Interpolation1dType::Cubic;
+use dexter_common::Interpolation1dType::Akima;
 use dexter_machine::MachineBuilder;
 use dexter_machine::extract::TOROIDAL_TEST_NETCDF_PATH;
 use dexter_machine::{
@@ -14,8 +14,8 @@ use std::path::Path;
 
 fn main() {
     let path = Path::new("crates/dexter-simulate").join(TOROIDAL_TEST_NETCDF_PATH);
-    let qfactor = NcQfactorBuilder::new(&path, Cubic).build().unwrap();
-    let bfield = NcBfieldBuilder::new(&path, Cubic, Bicubic).build().unwrap();
+    let qfactor = NcQfactorBuilder::new(&path, Akima).build().unwrap();
+    let bfield = NcBfieldBuilder::new(&path, Akima, Bicubic).build().unwrap();
     let perturbation = Perturbation::new(vec![
         Box::new(
             NcFluteModeBuilder::new(&path, Steffen, 2, 1)

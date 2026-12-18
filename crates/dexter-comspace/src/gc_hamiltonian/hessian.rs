@@ -55,12 +55,10 @@ impl Hessian {
         //
         // For simplicity, `ρ` and its derivatives are expressed as functions of `ψp`, meaning that
         // in the case where `flux.kind == Toroidal`, the proper chain rules must be performed.
-        let g = machine.bfield().eval_g(flux, acc.xacc())?;
+        let (g, mut dg, mut dg2) = machine.bfield().eval_g_packed2(flux, acc.xacc())?;
         let rho = (pzeta + psip.value()) / g;
 
         // Calculate `dρ/dψ` and `d²ρ/dψ²`, and perform the chain rules if needed.
-        let mut dg = machine.bfield().eval_g_deriv(flux, acc.xacc())?;
-        let mut dg2 = machine.bfield().eval_g_deriv2(flux, acc.xacc())?;
         let (drho, drho2) = match flux.kind() {
             Toroidal => {
                 // Use the first and second order chain rules to calculate the correct derivative.
@@ -68,8 +66,7 @@ impl Hessian {
                 // Important: At this point, `dg` and `dg2` are calculated with respect to `psit`.
                 // The second order chain rule *must be performed first* before `dg` is converted,
                 // otherwise an erroneous double chain rule takes place.
-                let iota = machine.qfactor().eval_iota(flux, acc.xacc())?;
-                let diota = machine.qfactor().eval_iota_deriv(flux, acc.xacc())?;
+                let (iota, diota) = machine.qfactor().eval_iota_packed(flux, acc.xacc())?;
                 dg2 = iota.powi(2) * dg2 + diota * dg;
                 dg *= iota;
 
@@ -87,12 +84,8 @@ impl Hessian {
         // to the correct flux, and can therefore be inserted in the Hamiltonian's derivatives as
         // they are without further chain rules.
 
-        let b = machine.bfield().eval_b(flux, theta, acc)?;
-        let db_dflux = machine.bfield().eval_deriv_flux(flux, theta, acc)?;
-        let db_dflux2 = machine.bfield().eval_deriv_flux2(flux, theta, acc)?;
-        let db_dtheta = machine.bfield().eval_deriv_theta(flux, theta, acc)?;
-        let db_dtheta2 = machine.bfield().eval_deriv_theta2(flux, theta, acc)?;
-        let db_mixed = machine.bfield().eval_deriv_mixed(flux, theta, acc)?;
+        let (b, db_dflux, db_dtheta, db_dflux2, db_dtheta2, db_mixed) =
+            machine.bfield().eval_packed2(flux, theta, acc)?;
         let dphi2 = machine.efield().eval_phi_deriv2(flux)?;
 
         let rb = rho * b;

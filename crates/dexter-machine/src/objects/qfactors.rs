@@ -1,9 +1,5 @@
 //! Representation of a machines's q-factor profile.
 
-use crate::{
-    debug_assert_is_finite, debug_assert_non_negative_flux, debug_assert_non_negative_psip,
-    debug_assert_non_negative_psit, netcdf_path_getter_impl, netcdf_version_getter_impl,
-};
 use core::hint::cold_path;
 use dexter_common::{DynInterpolator, find, make_interp};
 use ndarray::Array1;
@@ -17,6 +13,11 @@ use crate::{EvalError, MachineError};
 use crate::{MachineObject, MachineType, Qfactor};
 use crate::{MagneticFlux, MagneticFlux::*};
 use crate::{MagneticFluxArray, MagneticFluxKind};
+use crate::{
+    debug_assert_is_finite, debug_assert_non_negative_flux, debug_assert_non_negative_psip,
+    debug_assert_non_negative_psit, debug_assert_packed_is_finite, netcdf_path_getter_impl,
+    netcdf_version_getter_impl,
+};
 
 // ===============================================================================================
 
@@ -101,6 +102,22 @@ impl Qfactor for UnityQfactor {
             return Err(EvalError::AnalyticalDomainError);
         };
         Ok(0.0)
+    }
+
+    fn eval_q_packed(
+        &self,
+        flux: MagneticFlux,
+        _: &mut Accelerator,
+    ) -> Result<(f64, f64), EvalError> {
+        debug_assert_non_negative_flux!(flux);
+        let last = match flux {
+            Toroidal(_) => self.psit_last,
+            Poloidal(_) => self.psip_last,
+        };
+        if flux.value() > last {
+            return Err(EvalError::AnalyticalDomainError);
+        };
+        Ok((1.0, 0.0))
     }
 
     fn eval_other(
@@ -347,6 +364,44 @@ impl Qfactor for ParabolicQfactor {
             }
         };
         Ok(debug_assert_is_finite!(res))
+    }
+
+    fn eval_q_packed(
+        &self,
+        flux: MagneticFlux,
+        _: &mut Accelerator,
+    ) -> Result<(f64, f64), EvalError> {
+        debug_assert_non_negative_flux!(flux);
+        if flux.value()
+            > match flux {
+                Toroidal(_) => self.psit_last,
+                Poloidal(_) => self.psip_last,
+            }
+        {
+            cold_path();
+            return Err(EvalError::AnalyticalDomainError);
+        };
+        let q: f64;
+        let q_deriv: f64;
+        match flux {
+            Toroidal(psit) => {
+                q = (self.qaxis) + (self.qlast - self.qaxis) * (psit / self.psit_last).powi(2);
+                q_deriv = 2.0 * (self.qlast - self.qaxis) * psit / self.psit_last.powi(2);
+            }
+            Poloidal(psip) => {
+                let tan_arg =
+                    (self.qaxis * (self.qlast - self.qaxis)).sqrt() * psip / self.psit_last;
+                let root = (self.qaxis * (self.qlast - self.qaxis)).sqrt();
+                let arg = root * psip / self.psit_last;
+                let (sin, cos) = arg.sin_cos();
+                let numerator = 2.0 * self.qaxis * root * sin;
+                let denominator = self.psit_last * cos.powi(3);
+
+                q = self.qaxis + self.qaxis * tan_arg.tan().powi(2);
+                q_deriv = numerator / denominator
+            }
+        };
+        Ok(debug_assert_packed_is_finite!((q, q_deriv)))
     }
 
     fn eval_other(
@@ -746,6 +801,38 @@ impl Qfactor for ArrayQfactor {
         }
     }
 
+    fn eval_q_packed(
+        &self,
+        flux: MagneticFlux,
+        acc: &mut Accelerator,
+    ) -> Result<(f64, f64), EvalError> {
+        debug_assert_non_negative_flux!(flux);
+        // Use the `ι(ψt)` interpolator for `psit` and `q(ψp)` for `psip`
+        match flux {
+            Toroidal(psit) => {
+                let Some(interp) = self.i_of_psit_interp.as_ref() else {
+                    cold_path();
+                    return Err(EvalError::UndefinedEvaluation("packed q(ψ)".into()));
+                };
+                let xa = self.psit.uvalues();
+                let ya = &self.i_values;
+                let (iota, iota_deriv) = interp.eval_packed(xa, ya, psit, acc)?;
+                Ok((iota.recip(), -iota_deriv / iota.powi(2)))
+            }
+            Poloidal(psip) => {
+                let Some(interp) = self.q_of_psip_interp.as_ref() else {
+                    cold_path();
+                    return Err(EvalError::UndefinedEvaluation("packed q(ψp)".into()));
+                };
+                let xa = self.psip.uvalues();
+                let ya = &self.q_values;
+                Ok(debug_assert_packed_is_finite!(
+                    interp.eval_packed(xa, ya, psip, acc)?
+                ))
+            }
+        }
+    }
+
     fn eval_other(
         &self,
         flux: MagneticFlux,
@@ -1073,6 +1160,14 @@ impl Qfactor for NcQfactor {
 
     fn eval_q_deriv(&self, flux: MagneticFlux, acc: &mut Accelerator) -> Result<f64, EvalError> {
         self.array_qfactor.eval_q_deriv(flux, acc)
+    }
+
+    fn eval_q_packed(
+        &self,
+        flux: MagneticFlux,
+        acc: &mut Accelerator,
+    ) -> Result<(f64, f64), EvalError> {
+        self.array_qfactor.eval_q_packed(flux, acc)
     }
 
     fn eval_other(

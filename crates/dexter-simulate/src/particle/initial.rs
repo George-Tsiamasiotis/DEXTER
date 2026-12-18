@@ -80,7 +80,8 @@ pub struct InitialConditions {
     coordinate_set: CoordinateSet,
     /// The guiding center state evaluated at the initial points.
     ///
-    /// WARN: The state is only partially initialized before calling [`Self::finalize`].
+    /// TODO: The state is only partially initialized before calling [`Self::finalize`].
+    /// [`std::mem::MaybeUninit`] may be useful here.
     pub(crate) state: GCState,
 }
 
@@ -492,11 +493,10 @@ mod test {
 
         let mut boozer = InitialConditions::boozer(0.0, Toroidal(0.01), PI, PI, 1e-4, 1e-6);
         boozer.finalize(machine);
-        // WARN: This used to be 1e-12 but randomly started failing, I could not find a reason why.
         assert_relative_eq!(
             boozer.pzeta0().unwrap(),
-            -0.00898781038097592,
-            epsilon = 1e-6
+            -0.008986097669028597,
+            epsilon = 1e-12
         );
 
         let mut mixed =

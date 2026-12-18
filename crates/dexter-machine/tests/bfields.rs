@@ -2,12 +2,13 @@
 
 #![allow(unused_variables)]
 
-use std::path::PathBuf;
+use std::{f64::consts::TAU, path::PathBuf};
 
-use approx::assert_abs_diff_eq;
-use dexter_common::{Interpolation1dType::Linear, Interpolation2dType::Bilinear};
+use approx::{assert_abs_diff_eq, assert_relative_eq};
+use dexter_common::{Interpolation1dType::*, Interpolation2dType::*};
+use dexter_machine::MagneticFlux::*;
 use dexter_machine::*;
-use ndarray::ArrayView2;
+use ndarray::{Array1, ArrayView2};
 
 #[test]
 #[rustfmt::skip]
@@ -17,8 +18,8 @@ fn lar_bfield() {
     assert_eq!(bfield.psip_state(), FluxCoordinateState::Bad);
 
     let acc = &mut Accelerator2d::new();
-    let psit = MagneticFlux::Toroidal(0.01);
-    let psip = MagneticFlux::Poloidal(0.015);
+    let psit = Toroidal(0.01);
+    let psip = Poloidal(0.015);
     let theta = 3.14;
 
     assert_eq!(bfield.eval_g(psit, acc.xacc()).unwrap(), 1.0);
@@ -98,8 +99,8 @@ fn nc_bfield_no_pad() {
     assert_eq!(bfield.padding_theta(), 0.0);
 
     let acc = &mut Accelerator2d::new();
-    let psit = MagneticFlux::Toroidal(0.01);
-    let psip = MagneticFlux::Poloidal(0.015);
+    let psit = Toroidal(0.01);
+    let psip = Poloidal(0.015);
     let theta = 3.14;
 
     assert!(bfield.eval_g(psit, acc.xacc()).unwrap().is_finite());
@@ -156,4 +157,105 @@ fn nc_bfield_pad() {
         netcdf_shape.1,
         pad_bfield.shape_padded().1 - 2 * pad_bfield.padding()
     );
+}
+
+#[test]
+fn bfield_1d_packed_evals() {
+    let path = PathBuf::from(extract::TEST_NETCDF_PATH);
+    let nc = NcBfieldBuilder::new(&path, Akima, Bicubic).build().unwrap();
+    let lar = LarBfield;
+
+    for lcfs in [Toroidal(0.05), Poloidal(0.05)] {
+        let flux_values = Array1::linspace(1e-6, (lcfs * 0.99).value(), 10);
+        let flux_array = lcfs.kind().to_magnetic_flux_array(flux_values);
+
+        let test_bfield = |bfield: &dyn Bfield| {
+            let acc = &mut Accelerator::new();
+            for i in 0..flux_array.len() {
+                let flux = flux_array.get(i).unwrap();
+                let eval_g = bfield.eval_g(flux, acc).unwrap();
+                let eval_i = bfield.eval_i(flux, acc).unwrap();
+                let eval_g_deriv = bfield.eval_g_deriv(flux, acc).unwrap();
+                let eval_i_deriv = bfield.eval_i_deriv(flux, acc).unwrap();
+                let eval_g_deriv2 = bfield.eval_g_deriv2(flux, acc).unwrap();
+                let eval_i_deriv2 = bfield.eval_i_deriv2(flux, acc).unwrap();
+
+                let (eval_g_packed, eval_g_deriv_packed) = bfield.eval_g_packed(flux, acc).unwrap();
+                let (eval_i_packed, eval_i_deriv_packed) = bfield.eval_i_packed(flux, acc).unwrap();
+
+                assert_eq!(eval_g, eval_g_packed);
+                assert_eq!(eval_i, eval_i_packed);
+                assert_eq!(eval_g_deriv, eval_g_deriv_packed);
+                assert_eq!(eval_i_deriv, eval_i_deriv_packed);
+
+                let (eval_g_packed2, eval_g_deriv_packed2, eval_g_deriv2_packed2) =
+                    bfield.eval_g_packed2(flux, acc).unwrap();
+                let (eval_i_packed2, eval_i_deriv_packed2, eval_i_deriv2_packed2) =
+                    bfield.eval_i_packed2(flux, acc).unwrap();
+
+                assert_eq!(eval_g, eval_g_packed2);
+                assert_eq!(eval_i, eval_i_packed2);
+                assert_eq!(eval_g_deriv, eval_g_deriv_packed2);
+                assert_eq!(eval_i_deriv, eval_i_deriv_packed2);
+                assert_eq!(eval_g_deriv2, eval_g_deriv2_packed2);
+                assert_eq!(eval_i_deriv2, eval_i_deriv2_packed2);
+            }
+        };
+
+        test_bfield(&lar); // currents don't check the flux' kind
+        test_bfield(&nc);
+    }
+}
+
+#[test]
+#[rustfmt::skip]
+fn bfield_2d_packed_evals() {
+    let lcfs = Toroidal(0.05);
+    let lar = LarBfield;
+    let path = PathBuf::from(extract::TEST_NETCDF_PATH);
+    let nc = NcBfieldBuilder::new(&path, Akima, Bicubic).build().unwrap();
+
+    let theta_values = Array1::linspace(0.0, TAU, 10);
+    let flux_values = Array1::linspace(1e-6, (lcfs * 0.99).value(), 10);
+    let flux_array = lcfs.kind().to_magnetic_flux_array(flux_values);
+
+    let test_bfield = |bfield: &dyn Bfield| {
+        let acc = &mut Accelerator2d::new();
+        for i in 0..flux_array.len() {
+            let flux = flux_array.get(i).unwrap();
+            let theta = theta_values[i];
+            let eval = bfield.eval_b(flux, theta, acc).unwrap();
+            let eval_deriv_flux = bfield.eval_deriv_flux(flux, theta, acc).unwrap();
+            let eval_deriv_theta = bfield.eval_deriv_theta(flux, theta, acc).unwrap();
+            let eval_deriv_flux2 = bfield.eval_deriv_flux2(flux, theta, acc).unwrap();
+            let eval_deriv_theta2 = bfield.eval_deriv_theta2(flux, theta, acc).unwrap();
+            let eval_deriv_mixed = bfield.eval_deriv_mixed(flux, theta, acc).unwrap();
+
+            let (eval_packed, eval_deriv_flux_packed, eval_deriv_theta_packed) =
+                bfield.eval_packed(flux, theta, acc).unwrap();
+
+            assert_eq!(eval, eval_packed);
+            assert_eq!(eval_deriv_flux, eval_deriv_flux_packed);
+            assert_eq!(eval_deriv_theta, eval_deriv_theta_packed);
+
+            let (
+                eval_packed2,
+                eval_deriv_flux_packed2,
+                eval_deriv_theta_packed2,
+                eval_deriv_flux2_packed2,
+                eval_deriv_theta2_packed2,
+                eval_deriv_mixed_packed2,
+            ) = bfield.eval_packed2(flux, theta, acc).unwrap();
+
+            assert_relative_eq!(eval, eval_packed2, epsilon=1e-15);
+            assert_relative_eq!(eval_deriv_flux, eval_deriv_flux_packed2, epsilon=1e-15);
+            assert_relative_eq!(eval_deriv_theta, eval_deriv_theta_packed2, epsilon=1e-15);
+            assert_relative_eq!(eval_deriv_flux2, eval_deriv_flux2_packed2, epsilon=1e-15);
+            assert_relative_eq!(eval_deriv_theta2, eval_deriv_theta2_packed2, epsilon=1e-15);
+            assert_relative_eq!(eval_deriv_mixed, eval_deriv_mixed_packed2, epsilon=1e-15);
+        }
+    };
+
+    test_bfield(&lar);
+    test_bfield(&nc);
 }

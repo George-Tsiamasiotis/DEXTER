@@ -119,6 +119,11 @@ impl MagneticFlux {
     /// Creates a new `MagneticFlux` where the inner value has been converted to the other magnetic
     /// flux through [`Qfactor::eval_other`][crate::Qfactor::eval_other].
     ///
+    /// # Note
+    ///
+    /// This method builds a dummy [`Accelerator`] to evaluate the flux, therefore in performance
+    /// critical routines on numerical data, [`Qfactor::eval_other`] should be used.
+    ///
     /// # Errors
     ///
     /// Returns an [`EvalError`] if the contained value is out-of-bounds or the conversion is not defined.
@@ -142,6 +147,11 @@ impl MagneticFlux {
 
     /// Converts the magnetic flux into the other kind through
     /// [`Qfactor::eval_other`][crate::Qfactor::eval_other].
+    ///
+    /// # Note
+    ///
+    /// This method builds a dummy [`Accelerator`] to evaluate the flux, therefore in performance
+    /// critical routines on numerical data, [`Qfactor::eval_other`] should be used.
     ///
     /// # Errors
     ///

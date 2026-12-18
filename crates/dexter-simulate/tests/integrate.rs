@@ -74,7 +74,7 @@ fn gc_toroidal_integration_ncdQ_ncdC_ncdB_ncdP() {
     let mut particle = Particle::new(&initial);
     assert_eq!(particle.initial_conditions().status(), InitialConditionsStatus::Instantiated);
 
-    let teval = (0.0, 8e4);
+    let teval = (0.0, 6.9e4);
     particle.integrate(machine, teval, &solver_params);
 
     assert!(matches!(particle.integration_status(), IntegrationStatus::Integrated));
@@ -203,7 +203,7 @@ fn gc_toroidal_poloidal_equivalence() {
     assert_eq!(tor_particle.initial_conditions().status(), InitialConditionsStatus::Instantiated);
     assert_eq!(pol_particle.initial_conditions().status(), InitialConditionsStatus::Instantiated);
 
-    let teval = (0.0, 2.56e5);
+    let teval = (0.0, 2.85e5);
     tor_particle.integrate(machine, teval, &solver_params);
     pol_particle.integrate(machine, teval, &solver_params);
     dbg!(&tor_particle);
@@ -289,7 +289,7 @@ fn gc_mixed_boozer_equivalence() {
 
     let rho0 = 1e-4;
     let psip0 = Poloidal(0.2);
-    let teval = (0.0, 1.38e5);
+    let teval = (0.0, 1.39e5);
 
     let boozer_initial = InitialConditions::boozer(0.0, psip0, 0.0, 0.0, rho0, 1e-6);
     let mut boozer_particle = Particle::new(&boozer_initial);

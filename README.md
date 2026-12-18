@@ -16,3 +16,5 @@ Documentation can be found [here](https://dexter.tsiamasiotis.gr).
 ## Latex support
 
 To use Latex in matplotlib's plots, the packages `texlive-latexextra` and `texlive-fontsrecommended` must be installed. Otherwise, matplotlib's default engine is used.
+
+It can also be enabled/disabled by setting the `DEXTER_USE_LATEX` environment variable.

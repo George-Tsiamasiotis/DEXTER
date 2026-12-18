@@ -190,3 +190,51 @@ macro_rules! debug_assert_is_finite {
         }
     };
 }
+
+/// Debug-asserts that the packed wrapped expression `is_finite()` and returns it.
+///
+/// Use `std::debug_assert` and `std::dbg` syntax.
+#[doc(hidden)]
+#[macro_export]
+macro_rules! debug_assert_packed_is_finite {
+    ($arg: expr) => {
+        if std::cfg!(debug_assertions) {
+            if $arg.0.is_finite() && $arg.1.is_finite() {
+                $arg
+            } else {
+                panic!(
+                    "[{}:{}:{}]: NaN value encountered in packed evaluation method",
+                    std::file!(),
+                    std::line!(),
+                    std::column!(),
+                )
+            }
+        } else {
+            $arg
+        }
+    };
+}
+
+/// Debug-asserts that the packed2 wrapped expression `is_finite()` and returns it.
+///
+/// Use `std::debug_assert` and `std::dbg` syntax.
+#[doc(hidden)]
+#[macro_export]
+macro_rules! debug_assert_packed2_is_finite {
+    ($arg: expr) => {
+        if std::cfg!(debug_assertions) {
+            if $arg.0.is_finite() && $arg.1.is_finite() && $arg.2.is_finite() {
+                $arg
+            } else {
+                panic!(
+                    "[{}:{}:{}]: NaN value encountered in packed2 evaluation method",
+                    std::file!(),
+                    std::line!(),
+                    std::column!(),
+                )
+            }
+        } else {
+            $arg
+        }
+    };
+}

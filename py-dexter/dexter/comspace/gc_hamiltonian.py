@@ -39,7 +39,7 @@ class GCHamiltonian(_ReprStrImpl):
         pzeta: float | MagneticFlux,
         mu: float,
     ) -> Array1:
-        r"""Evaluates the Hamiltonian $\mathcal{H}(\theta, \psi; P_\zeta, \mu)$.
+        r"""Evaluates the **unperturbed** Hamiltonian $\mathcal{H}(\theta, \psi; P_\zeta, \mu)$.
 
         Parameters
         ----------
@@ -103,7 +103,7 @@ class GCHamiltonian(_ReprStrImpl):
         pzeta: float | MagneticFlux,
         mu: float,
     ) -> Array1:
-        r"""Evaluates the Hamiltonian $\mathcal{H}(\theta, \psi; P_\zeta, \mu)$ over a 1D array.
+        r"""Evaluates the **unperturbed** Hamiltonian $\mathcal{H}(\theta, \psi; P_\zeta, \mu)$ over a 1D array.
 
         !!! note
 
@@ -177,7 +177,7 @@ class GCHamiltonian(_ReprStrImpl):
         pzeta: float | MagneticFlux,
         mu: float,
     ) -> Array2:
-        r"""Evaluates the Hamiltonian $\mathcal{H}(\theta, \psi; P_\zeta, \mu)$ over a 2D grid.
+        r"""Evaluates the **unperturbed** Hamiltonian $\mathcal{H}(\theta, \psi; P_\zeta, \mu)$ over a 2D grid.
 
         !!! note
 
@@ -262,7 +262,7 @@ class GCHamiltonian(_ReprStrImpl):
         energy: float,
         mu: float,
     ) -> Array1:
-        r"""Calculates $\rho_{||}$ from a given energy and $\mu$ value by solving the Hamiltonian w.r.t. $\rho_{||}$.
+        r"""Calculates $\rho_{||}$ from a given energy and $\mu$ value by solving the **unperturbed** Hamiltonian w.r.t. $\rho_{||}$.
 
         This method is useful for instantiating particles in Boozer coordinates with equal energy.
 
@@ -365,7 +365,7 @@ class GCHamiltonian(_ReprStrImpl):
     ) -> Array1:
         r"""Like [`eval_rho_array`][dexter.GCHamiltonian.eval_rho_array], but takes the perturbation into account.
 
-        Only the induced electric potential enters the calculations.
+        Note that only the induced electric potential enters the calculations.
 
         Parameters
         ----------
@@ -417,7 +417,7 @@ class GCHamiltonian(_ReprStrImpl):
         zeta: Array1 | float = 0.0,
         t: Array1 | float = 0.0,
     ) -> tuple[Array1, Array1]:
-        r"""Solves the perturbed Hamiltonian for $\rho_{||}$ on a straight line of the form
+        r"""Solves the **perturbed** Hamiltonian for $\rho_{||}$ on a straight line of the form
         $E(P_\zeta) = \omega P_\zeta/n + E'$.
 
         This method only works when the perturbation is comprised of a **single** mode. The line's slope
@@ -494,7 +494,7 @@ class GCHamiltonian(_ReprStrImpl):
         mu: float,
     ) -> Array1:
         r"""Evaluates $\dot\theta = \partial\mathcal{H}(\theta, \psi; P_\zeta, \mu)/\partial P_\theta$
-        over a 1D array
+        over a 1D array in the **axisymmetrix** system (i.e. **unperturbed** Hamiltonian).
 
         This method uses the [`#!python flux_array.kind`][dexter.MagneticFluxKind] flux coordinate
         to perform all evaluations. Since only $\psi_p$ appears explicitly in the equation (inside the

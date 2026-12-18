@@ -17,7 +17,8 @@ use crate::{EvalError, MachineError, NcError};
 use crate::{MagneticFlux, MagneticFlux::*};
 use crate::{
     debug_assert_is_2pi_modulo, debug_assert_is_finite, debug_assert_non_negative_flux,
-    nc_fluxes_values_getter_impl, netcdf_path_getter_impl, netcdf_version_getter_impl,
+    debug_assert_packed_is_finite, debug_assert_packed2_is_finite, nc_fluxes_values_getter_impl,
+    netcdf_path_getter_impl, netcdf_version_getter_impl,
 };
 
 // ===============================================================================================
@@ -76,6 +77,42 @@ impl Bfield for LarBfield {
         Ok(0.0)
     }
 
+    fn eval_g_packed(
+        &self,
+        flux: MagneticFlux,
+        _: &mut Accelerator,
+    ) -> Result<(f64, f64), EvalError> {
+        debug_assert_non_negative_flux!(flux);
+        Ok((1.0, 0.0))
+    }
+
+    fn eval_i_packed(
+        &self,
+        flux: MagneticFlux,
+        _: &mut Accelerator,
+    ) -> Result<(f64, f64), EvalError> {
+        debug_assert_non_negative_flux!(flux);
+        Ok((0.0, 0.0))
+    }
+
+    fn eval_g_packed2(
+        &self,
+        flux: MagneticFlux,
+        _: &mut Accelerator,
+    ) -> Result<(f64, f64, f64), EvalError> {
+        debug_assert_non_negative_flux!(flux);
+        Ok((1.0, 0.0, 0.0))
+    }
+
+    fn eval_i_packed2(
+        &self,
+        flux: MagneticFlux,
+        _: &mut Accelerator,
+    ) -> Result<(f64, f64, f64), EvalError> {
+        debug_assert_non_negative_flux!(flux);
+        Ok((0.0, 0.0, 0.0))
+    }
+
     fn eval_b(
         &self,
         flux: MagneticFlux,
@@ -126,6 +163,34 @@ impl Bfield for LarBfield {
         }
     }
 
+    fn eval_packed(
+        &self,
+        flux: MagneticFlux,
+        theta: f64,
+        _: &mut Accelerator2d,
+    ) -> Result<(f64, f64, f64), EvalError> {
+        debug_assert_non_negative_flux!(flux);
+        match flux {
+            Toroidal(psit) => {
+                let sin = theta.sin();
+                let cos = theta.cos();
+                let sqrt2p = (2.0 * psit).sqrt();
+                let eval = 1.0 - sqrt2p * cos;
+                let eval_deriv_flux = -cos / sqrt2p;
+                let eval_deriv_theta = sqrt2p * sin;
+                Ok((
+                    debug_assert_is_finite!(eval),
+                    debug_assert_is_finite!(eval_deriv_flux),
+                    debug_assert_is_finite!(eval_deriv_theta),
+                ))
+            }
+            Poloidal(_) => {
+                cold_path();
+                Err(EvalError::UndefinedEvaluation("packed dB(ψp, θ)".into()))
+            }
+        }
+    }
+
     fn eval_deriv_flux2(
         &self,
         flux: MagneticFlux,
@@ -172,6 +237,40 @@ impl Bfield for LarBfield {
             Poloidal(_) => {
                 cold_path();
                 Err(EvalError::UndefinedEvaluation("d²B(ψp, θ)/dθdψp".into()))
+            }
+        }
+    }
+
+    fn eval_packed2(
+        &self,
+        flux: MagneticFlux,
+        theta: f64,
+        _: &mut Accelerator2d,
+    ) -> Result<(f64, f64, f64, f64, f64, f64), EvalError> {
+        debug_assert_non_negative_flux!(flux);
+        match flux {
+            Toroidal(psit) => {
+                let sin = theta.sin();
+                let cos = theta.cos();
+                let sqrt2p = (2.0 * psit).sqrt();
+                let eval = 1.0 - sqrt2p * cos;
+                let eval_deriv_flux = -cos / sqrt2p;
+                let eval_deriv_theta = sqrt2p * sin;
+                let eval_deriv_flux2 = cos / sqrt2p.powi(3); // ^3/2
+                let eval_deriv_theta2 = sqrt2p * cos;
+                let eval_deriv_mixed = sin / sqrt2p;
+                Ok((
+                    debug_assert_is_finite!(eval),
+                    debug_assert_is_finite!(eval_deriv_flux),
+                    debug_assert_is_finite!(eval_deriv_theta),
+                    debug_assert_is_finite!(eval_deriv_flux2),
+                    debug_assert_is_finite!(eval_deriv_theta2),
+                    debug_assert_is_finite!(eval_deriv_mixed),
+                ))
+            }
+            Poloidal(_) => {
+                cold_path();
+                Err(EvalError::UndefinedEvaluation("packed2 dB(ψp, θ)".into()))
             }
         }
     }
@@ -651,6 +750,110 @@ impl Bfield for NcBfield {
         ))
     }
 
+    fn eval_g_packed(
+        &self,
+        flux: MagneticFlux,
+        acc: &mut Accelerator,
+    ) -> Result<(f64, f64), EvalError> {
+        debug_assert_non_negative_flux!(flux);
+        let interp_opt = match flux {
+            Toroidal(_) => self.g_of_psit_interp.as_ref(),
+            Poloidal(_) => self.g_of_psip_interp.as_ref(),
+        };
+        let Some(interp) = interp_opt else {
+            cold_path();
+            let msg = format!("packed g({})", flux.symbol());
+            return Err(EvalError::UndefinedEvaluation(msg));
+        };
+        // This cannot panic. If `interp` is `Some` then the corresponding values exist.
+        let (val, xa) = match flux {
+            Toroidal(val) => (val, self.psit.uvalues()),
+            Poloidal(val) => (val, self.psip.uvalues()),
+        };
+        let ya = &self.g_values;
+        Ok(debug_assert_packed_is_finite!(
+            interp.eval_packed(xa, ya, val, acc)?
+        ))
+    }
+
+    fn eval_i_packed(
+        &self,
+        flux: MagneticFlux,
+        acc: &mut Accelerator,
+    ) -> Result<(f64, f64), EvalError> {
+        debug_assert_non_negative_flux!(flux);
+        let interp_opt = match flux {
+            Toroidal(_) => self.i_of_psit_interp.as_ref(),
+            Poloidal(_) => self.i_of_psip_interp.as_ref(),
+        };
+        let Some(interp) = interp_opt else {
+            cold_path();
+            let msg = format!("packed I({})", flux.symbol());
+            return Err(EvalError::UndefinedEvaluation(msg));
+        };
+        // This cannot panic. If `interp` is `Some` then the corresponding values exist.
+        let (val, xa) = match flux {
+            Toroidal(val) => (val, self.psit.uvalues()),
+            Poloidal(val) => (val, self.psip.uvalues()),
+        };
+        let ya = &self.i_values;
+        Ok(debug_assert_packed_is_finite!(
+            interp.eval_packed(xa, ya, val, acc)?
+        ))
+    }
+
+    fn eval_g_packed2(
+        &self,
+        flux: MagneticFlux,
+        acc: &mut Accelerator,
+    ) -> Result<(f64, f64, f64), EvalError> {
+        debug_assert_non_negative_flux!(flux);
+        let interp_opt = match flux {
+            Toroidal(_) => self.g_of_psit_interp.as_ref(),
+            Poloidal(_) => self.g_of_psip_interp.as_ref(),
+        };
+        let Some(interp) = interp_opt else {
+            cold_path();
+            let msg = format!("packed2 g({})", flux.symbol());
+            return Err(EvalError::UndefinedEvaluation(msg));
+        };
+        // This cannot panic. If `interp` is `Some` then the corresponding values exist.
+        let (val, xa) = match flux {
+            Toroidal(val) => (val, self.psit.uvalues()),
+            Poloidal(val) => (val, self.psip.uvalues()),
+        };
+        let ya = &self.g_values;
+        Ok(debug_assert_packed2_is_finite!(
+            interp.eval_packed2(xa, ya, val, acc)?
+        ))
+    }
+
+    fn eval_i_packed2(
+        &self,
+        flux: MagneticFlux,
+        acc: &mut Accelerator,
+    ) -> Result<(f64, f64, f64), EvalError> {
+        debug_assert_non_negative_flux!(flux);
+        let interp_opt = match flux {
+            Toroidal(_) => self.i_of_psit_interp.as_ref(),
+            Poloidal(_) => self.i_of_psip_interp.as_ref(),
+        };
+        let Some(interp) = interp_opt else {
+            cold_path();
+            let msg = format!("packed2 I({})", flux.symbol());
+            return Err(EvalError::UndefinedEvaluation(msg));
+        };
+        // This cannot panic. If `interp` is `Some` then the corresponding values exist.
+        let (val, xa) = match flux {
+            Toroidal(val) => (val, self.psit.uvalues()),
+            Poloidal(val) => (val, self.psip.uvalues()),
+        };
+        let ya = &self.i_values;
+        Ok(debug_assert_packed2_is_finite!(
+            interp.eval_packed2(xa, ya, val, acc)?
+        ))
+    }
+
     fn eval_b(
         &self,
         flux: MagneticFlux,
@@ -738,6 +941,20 @@ impl Bfield for NcBfield {
         ))
     }
 
+    fn eval_packed(
+        &self,
+        flux: MagneticFlux,
+        theta: f64,
+        acc: &mut Accelerator2d,
+    ) -> Result<(f64, f64, f64), EvalError> {
+        // TODO: implemented optimized versions
+        Ok((
+            self.eval_b(flux, theta, acc)?,
+            self.eval_deriv_flux(flux, theta, acc)?,
+            self.eval_deriv_theta(flux, theta, acc)?,
+        ))
+    }
+
     fn eval_deriv_flux2(
         &self,
         flux: MagneticFlux,
@@ -822,6 +1039,23 @@ impl Bfield for NcBfield {
         let za = &self.b_values_fortran_flat_padded;
         Ok(debug_assert_is_finite!(
             interp.eval_deriv_xy(xa, ya, za, val, theta, acc)?
+        ))
+    }
+
+    fn eval_packed2(
+        &self,
+        flux: MagneticFlux,
+        theta: f64,
+        acc: &mut Accelerator2d,
+    ) -> Result<(f64, f64, f64, f64, f64, f64), EvalError> {
+        // TODO: implemented optimized versions
+        Ok((
+            self.eval_b(flux, theta, acc)?,
+            self.eval_deriv_flux(flux, theta, acc)?,
+            self.eval_deriv_theta(flux, theta, acc)?,
+            self.eval_deriv_flux2(flux, theta, acc)?,
+            self.eval_deriv_theta2(flux, theta, acc)?,
+            self.eval_deriv_mixed(flux, theta, acc)?,
         ))
     }
 }
